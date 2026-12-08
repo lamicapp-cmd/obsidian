@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>obsidian-note</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Identity Services (OAuth 2.0) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obs: {
+                            bg: '#13131d',
+                            surface: '#1b1b29',
+                            elevated: '#242436',
+                            border: '#2e2e44',
+                            text: '#e2e8f0',
+                            muted: '#94a3b8',
+                            subtle: '#64748b',
+                            accent: '#8b5cf6',
+                            accentHover: '#7c3aed',
+                            accentLight: '#a78bfa',
+                            green: '#34d399',
+                            red: '#f87171',
+                            yellow: '#fbbf24',
+                            blue: '#60a5fa'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #13131d;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #13131d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e44;
+            border-radius: 3px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(248, 113, 113, 0); }
+            100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-obs-accent/30 selection:text-obs-accentLight">
+
+    <!-- Toast Notifications Container (No alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- MODALE IMPOSTAZIONI (Chiuso di default) -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-obs-surface border border-obs-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-obs-border bg-obs-bg/50">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="settings" class="w-4 h-4 text-obs-accentLight"></i>
+                    <h2 class="text-sm font-semibold text-white">Impostazioni obsidian-note</h2>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-obs-muted hover:text-white hover:bg-obs-elevated transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+                <div class="space-y-1.5">
+                    <label for="cfg-client-id" class="block text-xs font-medium text-obs-muted">
+                        Client ID Google OAuth 2.0
+                    </label>
+                    <input type="text" id="cfg-client-id"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text focus:outline-none focus:border-obs-accent transition">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="cfg-folder" class="block text-xs font-medium text-obs-muted">
+                        Posizione Note su Google Drive (Cartella o Folder ID)
+                    </label>
+                    <input type="text" id="cfg-folder"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text focus:outline-none focus:border-obs-accent transition">
+                    <p class="text-[11px] text-obs-subtle">Predefinito: <code class="text-obs-accentLight">00_Inbox</code> (supporta anche percorsi come <code class="text-obs-accentLight">00_Para/00_Inbox</code>).</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="cfg-gemini-key" class="block text-xs font-medium text-obs-muted">
+                        Gemini API Key <span class="text-obs-subtle font-normal">(opzionale — se vuota usa il traduttore gratuito automatico)</span>
+                    </label>
+                    <input type="password" id="cfg-gemini-key" placeholder="AIzaSy... (opzionale)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent transition">
+                </div>
+
+                <div class="pt-3 border-t border-obs-border space-y-3">
+                    <p class="text-[11px] font-medium text-obs-muted uppercase tracking-wider">Dati di configurazione OAuth</p>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-obs-subtle">Origine JavaScript attiva / autorizzata</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="cfg-origin" readonly value="https://lamicapp-cmd.github.io"
+                                class="w-full px-3 py-2 rounded-xl bg-obs-bg/70 border border-obs-border text-xs font-mono text-obs-accentLight select-all focus:outline-none">
+                            <button onclick="copyField('cfg-origin')" class="px-2.5 py-2 rounded-xl bg-obs-elevated hover:bg-obs-border border border-obs-border text-xs text-obs-text shrink-0 transition" title="Copia">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <p id="current-origin-hint" class="text-[10px] font-mono text-obs-subtle"></p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-obs-subtle">URI di reindirizzamento autorizzati / Sito App</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="cfg-redirect" readonly value="https://lamicapp-cmd.github.io/obsidian-note/"
+                                class="w-full px-3 py-2 rounded-xl bg-obs-bg/70 border border-obs-border text-xs font-mono text-obs-accentLight select-all focus:outline-none">
+                            <button onclick="copyField('cfg-redirect')" class="px-2.5 py-2 rounded-xl bg-obs-elevated hover:bg-obs-border border border-obs-border text-xs text-obs-text shrink-0 transition" title="Copia">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-obs-border bg-obs-bg/50 flex items-center justify-end gap-3">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-obs-muted hover:text-white transition">
+                    Annulla
+                </button>
+                <button onclick="saveSettingsAndClose()" class="px-5 py-2.5 rounded-xl bg-obs-accent hover:bg-obs-accentHover text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-obs-accent/25 transition">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Salva</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE ANTEPRIMA STORICO NOTE -->
+    <div id="history-preview-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-obs-surface border border-obs-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-obs-border">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="file-text" class="w-4 h-4 text-obs-accentLight shrink-0"></i>
+                    <h3 id="modal-note-filename" class="font-mono text-xs sm:text-sm font-semibold text-white truncate"></h3>
+                </div>
+                <button onclick="closeHistoryModal()" class="p-1.5 rounded-lg text-obs-muted hover:text-white hover:bg-obs-elevated transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-1">
+                <pre id="modal-note-body" class="font-mono text-xs text-obs-text whitespace-pre-wrap bg-obs-bg p-4 rounded-xl border border-obs-border leading-relaxed"></pre>
+            </div>
+            <div class="px-5 py-3.5 border-t border-obs-border bg-obs-bg/50 flex items-center justify-end gap-2">
+                <button id="modal-note-copy" class="px-3.5 py-2 rounded-xl bg-obs-elevated hover:bg-obs-border text-obs-text text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copia
+                </button>
+                <button id="modal-note-download" class="px-3.5 py-2 rounded-xl bg-obs-accent hover:bg-obs-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Scarica .md
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER MINIMALISTA -->
+    <header class="border-b border-obs-border bg-obs-surface/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-obs-accent to-purple-900 flex items-center justify-center shadow-md shadow-obs-accent/20 border border-obs-accentLight/30">
+                    <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                </div>
+                <span class="font-bold text-base tracking-tight text-white">obsidian-note</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-drive-status" onclick="connectGoogleDrive()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obs-bg hover:bg-obs-elevated border border-obs-border text-xs transition" title="Connetti a Google Drive">
+                    <span id="drive-dot" class="w-2 h-2 rounded-full bg-obs-yellow"></span>
+                    <span id="drive-label" class="text-obs-muted font-medium">Connetti Drive</span>
+                </button>
+
+                <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-obs-bg hover:bg-obs-elevated border border-obs-border text-obs-muted hover:text-white transition" title="Impostazioni">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- AREA PRINCIPALE -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-5">
+
+        <!-- 1. Pulsante Microfono Principale -->
+        <div class="flex flex-col items-center justify-center gap-2.5">
+            <button id="btn-record" onclick="toggleRecording()" class="w-full sm:w-auto min-w-[220px] py-3.5 px-7 rounded-2xl bg-obs-accent hover:bg-obs-accentHover text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-obs-accent/25 transition">
+                <i id="record-icon" data-lucide="mic" class="w-5 h-5"></i>
+                <span id="record-label">Avvia nota</span>
+            </button>
+            <p id="recording-status" class="text-xs text-obs-subtle text-center">
+                Detta o scrivi la nota (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente... correggi"</span>)
+            </p>
+            <div id="interim-box" class="hidden w-full max-w-xl px-3.5 py-2 rounded-xl bg-obs-surface/90 border border-obs-accent/30 text-xs text-obs-accentLight italic text-center"></div>
+        </div>
+
+        <!-- 2. Scheda Nome File (YYYY-MM-DD - Titolo.md) e Tag (Max 3) -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <label for="note-title-input" class="text-xs font-medium text-obs-muted flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-obs-accentLight"></i>
+                        Nome della Nota (.md)
+                    </label>
+                    <span id="folder-badge" class="text-[11px] font-mono text-obs-subtle flex items-center gap-1">
+                        <i data-lucide="folder" class="w-3 h-3"></i>
+                        <span id="folder-badge-text">00_Inbox</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 bg-obs-bg border border-obs-border rounded-xl px-3.5 py-2.5 focus-within:border-obs-accent transition">
+                    <input type="date" id="note-date-input"
+                        class="bg-transparent font-mono text-xs sm:text-sm font-semibold text-obs-accentLight shrink-0 focus:outline-none cursor-pointer">
+                    <span class="font-mono text-xs sm:text-sm font-semibold text-obs-accentLight shrink-0 select-none">-</span>
+                    <input type="text" id="note-title-input" placeholder="Titolo (dettato con 'il titolo è...' o auto-generato)"
+                        class="w-full bg-transparent text-xs sm:text-sm font-medium text-white placeholder-obs-subtle focus:outline-none">
+                    <span class="font-mono text-xs text-obs-subtle shrink-0 select-none">.md</span>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <label for="note-tags-input" class="text-xs font-medium text-obs-muted flex items-center gap-1.5">
+                        <i data-lucide="hash" class="w-3.5 h-3.5 text-obs-accentLight"></i>
+                        Tag <span class="text-[11px] text-obs-subtle">(max 3 — usa "il tag è..." o scrivi qui)</span>
+                    </label>
+                    <span id="tag-counter" class="text-[11px] font-mono text-obs-subtle">0/3</span>
+                </div>
+
+                <input type="text" id="note-tags-input" oninput="handleManualTagsInput()" placeholder="Nessun tag (scrivi fino a 3 tag separati da virgola, es. lavoro, idee)"
+                    class="w-full px-3.5 py-2 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent transition">
+
+                <div id="tags-pills-container" class="flex flex-wrap items-center gap-1.5 min-h-[24px]"></div>
+            </div>
+        </section>
+
+        <!-- 3. Riquadro Nota in Italiano -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <label for="italian-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-muted flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-obs-accentLight"></span>
+                    Nota in Italiano
+                </label>
+                <button onclick="clearCurrentNote()" class="text-[11px] text-obs-subtle hover:text-obs-red flex items-center gap-1 transition" title="Svuota tutti i campi">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Nuova nota
+                </button>
+            </div>
+
+            <textarea id="italian-note-area" rows="5" oninput="syncManualItalianInput()"
+                placeholder="Detta a voce o scrivi liberamente la tua nota in italiano qui (puoi dire anche 'correggi')..."
+                class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent leading-relaxed resize-y transition"></textarea>
+        </section>
+
+        <!-- 4. Riquadro Traduzione in Inglese -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg relative">
+            <div class="flex items-center justify-between">
+                <label for="english-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-blue flex items-center gap-1.5">
+                    <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                    Traduzione in Inglese (English Translation)
+                </label>
+
+                <div id="translation-status" class="hidden items-center gap-1.5 text-xs font-medium text-obs-accentLight">
+                    <div class="w-3.5 h-3.5 border-2 border-obs-accentLight border-t-transparent rounded-full animate-spin"></div>
+                    <span>Traduzione in inglese in corso...</span>
+                </div>
+            </div>
+
+            <textarea id="english-note-area" rows="5" oninput="syncManualEnglishInput()"
+                placeholder="La traduzione in inglese apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
+                class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text/95 placeholder-obs-subtle focus:outline-none focus:border-obs-blue leading-relaxed resize-y transition"></textarea>
+        </section>
+
+        <!-- 5. PULSANTI DI AZIONE: "Scarica .md" (Sinistra), "Aggiorna tutto" (Centro) e "Salva su Drive" (Destra) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <button id="btn-download-local" onclick="downloadLocalMarkdown()" class="py-3.5 px-4 rounded-2xl bg-obs-surface hover:bg-obs-elevated border border-obs-border text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition">
+                <i data-lucide="download" class="w-4 h-4 text-obs-green"></i>
+                <span>Scarica .md</span>
+            </button>
+
+            <button id="btn-translate-now" onclick="triggerManualTranslation()" class="py-3.5 px-4 rounded-2xl bg-obs-surface hover:bg-obs-elevated border border-obs-border text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-obs-blue"></i>
+                <span>Aggiorna tutto</span>
+            </button>
+
+            <button id="btn-save" onclick="saveDirectlyToDrive()" class="py-3.5 px-4 rounded-2xl bg-obs-accent hover:bg-obs-accentHover text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-obs-accent/25 transition">
+                <i id="save-icon" data-lucide="cloud-upload" class="w-4 h-4"></i>
+                <span id="save-label">Salva su Drive</span>
+            </button>
+        </div>
+
+        <!-- 6. SEZIONE COMPATTA: ULTIME 10 NOTE -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl overflow-hidden shadow-lg mt-2">
+            <button onclick="toggleHistorySection()" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-obs-elevated/40 transition">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-obs-accentLight"></i>
+                    <span class="text-xs font-semibold text-white">Ultime 10 Note</span>
+                    <span id="history-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-obs-bg text-obs-muted border border-obs-border">0/10</span>
+                </div>
+                <i id="history-chevron" data-lucide="chevron-down" class="w-4 h-4 text-obs-muted transition-transform"></i>
+            </button>
+
+            <div id="history-drawer" class="hidden border-t border-obs-border p-4 space-y-2 bg-obs-bg/30">
+                <div id="history-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // VALORI PREDEFINITI E STATO
+        // ==========================================
+        const DEFAULTS = {
+            appName: 'obsidian-note',
+            clientId: '66830654260-akgckcnom3qog0s953om455f6j6kmpgf.apps.googleusercontent.com',
+            folder: '00_Inbox',
+            origin: 'https://lamicapp-cmd.github.io',
+            redirectUri: 'https://lamicapp-cmd.github.io/obsidian-note/',
+            geminiKey: ''
+        };
+
+        const STORAGE_KEY = 'obsidian_note_minimal_cfg_v2';
+        const HISTORY_KEY = 'obsidian_note_history_v2';
+        const ENV_GEMINI_KEY = "";
+
+        let state = {
+            config: { ...DEFAULTS },
+            isRecording: false,
+            recognition: null,
+            restartTimeout: null,
+            aiDebounceTimeout: null,
+            lastFinalChunk: '',
+            confirmedItalianText: '',
+            tags: [],
+            englishText: '',
+            accessToken: null,
+            tokenExpiresAt: 0,
+            tokenClient: null
+        };
+
+        // ==========================================
+        // INIZIALIZZAZIONE
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initDateInput();
+            loadConfiguration();
+            initSpeechRecognition();
+            renderHistory();
+            renderTagPills();
+
+            const hintEl = document.getElementById('current-origin-hint');
+            if (hintEl && window.location.origin !== DEFAULTS.origin) {
+                hintEl.textContent = `Origine browser corrente: ${window.location.origin}`;
+            }
+        });
+
+        // ==========================================
+        // NOTIFICHE TOAST E IMPOSTAZIONI
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-obs-elevated border shadow-xl text-xs font-medium text-white transform transition-all duration-300 translate-y-2 opacity-0';
+
+            let iconName = 'info';
+            let iconColor = 'text-obs-blue';
+            if (type === 'success') {
+                toast.classList.add('border-obs-green/40');
+                iconName = 'check-circle-2';
+                iconColor = 'text-obs-green';
+            } else if (type === 'error') {
+                toast.classList.add('border-obs-red/40');
+                iconName = 'alert-circle';
+                iconColor = 'text-obs-red';
+            } else if (type === 'warning') {
+                toast.classList.add('border-obs-yellow/40');
+                iconName = 'alert-triangle';
+                iconColor = 'text-obs-yellow';
+            } else {
+                toast.classList.add('border-obs-accent/40');
+                iconColor = 'text-obs-accentLight';
+            }
+
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i>
+                <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function syncFolderBadge() {
+            const badgeText = document.getElementById('folder-badge-text');
+            if (badgeText) {
+                badgeText.textContent = state.config.folder || DEFAULTS.folder;
+            }
+        }
+
+        function loadConfiguration() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    state.config = {
+                        ...DEFAULTS,
+                        ...saved,
+                        clientId: (saved.clientId && saved.clientId.trim()) ? saved.clientId.trim() : DEFAULTS.clientId,
+                        folder: (saved.folder && saved.folder.trim()) ? saved.folder.trim() : DEFAULTS.folder
+                    };
+                } else {
+                    state.config = { ...DEFAULTS };
+                }
+            } catch (err) {
+                console.warn('Errore caricamento configurazione:', err);
+                state.config = { ...DEFAULTS };
+            }
+
+            document.getElementById('cfg-client-id').value = state.config.clientId;
+            document.getElementById('cfg-folder').value = state.config.folder;
+            document.getElementById('cfg-gemini-key').value = state.config.geminiKey || '';
+            syncFolderBadge();
+        }
+
+        function openSettingsModal() {
+            loadConfiguration();
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettingsAndClose() {
+            const clientId = document.getElementById('cfg-client-id').value.trim() || DEFAULTS.clientId;
+            const folder = document.getElementById('cfg-folder').value.trim() || DEFAULTS.folder;
+            const geminiKey = document.getElementById('cfg-gemini-key').value.trim();
+
+            state.config = {
+                ...state.config,
+                clientId,
+                folder,
+                geminiKey
+            };
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    clientId,
+                    folder,
+                    geminiKey
+                }));
+            } catch (err) {
+                console.warn('Errore salvataggio impostazioni:', err);
+            }
+
+            syncFolderBadge();
+            closeSettingsModal();
+            showToast('Impostazioni salvate!', 'success');
+        }
+
+        function copyField(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.select();
+            document.execCommand('copy');
+            showToast('Valore copiato negli appunti!', 'success');
+        }
+
+        function getTodayDateString() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getCurrentTimeString() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            return `${hh}:${min}`;
+        }
+
+        function initDateInput() {
+            document.getElementById('note-date-input').value = getTodayDateString();
+        }
+
+        // ==========================================
+        // DETTATURA VOCALE (WEB SPEECH API)
+        // ==========================================
+        function normalizeSpokenItalian(rawSegment) {
+            return String(rawSegment || '')
+                .replace(/\s+/g, ' ')
+                .replace(/\s+([.,!?;:])/g, '$1')
+                .trim();
+        }
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                const btn = document.getElementById('btn-record');
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                document.getElementById('record-label').textContent = 'Voce non supportata';
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'it-IT';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                state.isRecording = true;
+                state.lastFinalChunk = '';
+                const btn = document.getElementById('btn-record');
+                btn.classList.remove('bg-obs-accent', 'hover:bg-obs-accentHover');
+                btn.classList.add('bg-obs-red', 'recording-pulse');
+                document.getElementById('record-icon').setAttribute('data-lucide', 'square');
+                document.getElementById('record-label').textContent = 'Stop';
+                document.getElementById('recording-status').textContent = 'In ascolto... parla chiaramente in italiano.';
+                lucide.createIcons({ nodes: [btn] });
+            };
+
+            recognition.onresult = (event) => {
+                let interimText = '';
+                let newlyConfirmedParts = [];
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const result = event.results[i];
+                    const transcript = (result[0] && result[0].transcript) ? result[0].transcript : '';
+
+                    if (result.isFinal) {
+                        const cleanedChunk = transcript.trim();
+                        if (cleanedChunk) {
+                            const normalizedChunk = normalizeSpokenItalian(cleanedChunk);
+                            if (normalizedChunk && normalizedChunk.toLowerCase() !== state.lastFinalChunk.toLowerCase()) {
+                                state.lastFinalChunk = normalizedChunk;
+                                newlyConfirmedParts.push(normalizedChunk);
+                            }
+                        }
+                    } else {
+                        interimText += transcript;
+                    }
+                }
+
+                const interimBox = document.getElementById('interim-box');
+                if (interimText.trim()) {
+                    interimBox.textContent = `Sto sentendo: "${interimText.trim()}"`;
+                    interimBox.classList.remove('hidden');
+                } else {
+                    interimBox.classList.add('hidden');
+                }
+
+                if (newlyConfirmedParts.length > 0) {
+                    const rawJoined = newlyConfirmedParts.join(' ');
+                    const hasCorrectCommand = /(?:^|[\s.,;!?])(?:correggi(?:\s+(?:la\s+)?nota)?|correggila)(?=$|[\s.,;!?])/i.test(rawJoined);
+                    const textarea = document.getElementById('italian-note-area');
+                    const existing = textarea.value.trim();
+                    const separator = existing && !existing.endsWith('\n') ? ' ' : '';
+
+                    textarea.value = existing + separator + rawJoined;
+                    state.confirmedItalianText = textarea.value;
+                    textarea.scrollTop = textarea.scrollHeight;
+
+                    applyLiveVoiceCommandsAndScheduleAI({ forceAI: hasCorrectCommand });
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.warn('Speech error:', event.error);
+                if (event.error === 'not-allowed') {
+                    showToast('Consenti l\'accesso al microfono nel browser.', 'error');
+                    stopRecording(false);
+                }
+            };
+
+            recognition.onend = () => {
+                if (state.isRecording) {
+                    clearTimeout(state.restartTimeout);
+                    state.restartTimeout = setTimeout(() => {
+                        if (state.isRecording) {
+                            try { recognition.start(); } catch (e) {}
+                        }
+                    }, 180);
+                }
+            };
+
+            state.recognition = recognition;
+        }
+
+        function toggleRecording() {
+            if (!state.recognition) return;
+            if (state.isRecording) {
+                stopRecording(false);
+            } else {
+                try {
+                    state.lastFinalChunk = '';
+                    state.recognition.start();
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        }
+
+        function stopRecording(shouldProcess = false) {
+            state.isRecording = false;
+            clearTimeout(state.restartTimeout);
+            if (state.recognition) {
+                try { state.recognition.stop(); } catch (e) {}
+            }
+
+            const btn = document.getElementById('btn-record');
+            btn.classList.add('bg-obs-accent', 'hover:bg-obs-accentHover');
+            btn.classList.remove('bg-obs-red', 'recording-pulse');
+            document.getElementById('record-icon').setAttribute('data-lucide', 'mic');
+            document.getElementById('record-label').textContent = 'Avvia nota';
+            document.getElementById('recording-status').innerHTML = 'Detta o scrivi la nota (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente..."</span>)';
+            document.getElementById('interim-box').classList.add('hidden');
+            lucide.createIcons({ nodes: [btn] });
+
+            const text = document.getElementById('italian-note-area').value.trim();
+            if (text) {
+                const parsed = parseVoiceCommandsAndMetadata(text);
+                if (parsed.titleWasSpoken || !document.getElementById('note-title-input').value.trim()) {
+                    document.getElementById('note-title-input').value = parsed.title;
+                }
+                if (parsed.tagsWereSpoken) {
+                    setTagsFromArray(parsed.tags, true);
+                }
+                document.getElementById('italian-note-area').value = parsed.cleanedItalian;
+                state.confirmedItalianText = parsed.cleanedItalian;
+            }
+
+            if (shouldProcess && text) {
+                processAndTranslateNote(document.getElementById('italian-note-area').value.trim());
+            }
+        }
+
+        // ==========================================
+        // SINCRONIZZAZIONE INPUT MANUALI & STORICO
+        // ==========================================
+        function syncManualItalianInput() {
+            const textarea = document.getElementById('italian-note-area');
+            const rawText = textarea.value;
+            state.confirmedItalianText = rawText;
+
+            if (!rawText.trim()) {
+                clearTimeout(state.aiDebounceTimeout);
+                return;
+            }
+
+            const hasCorrectCommand = /(?:^|[\s.,;!?])(?:correggi(?:\s+(?:la\s+)?nota)?|correggila)(?=$|[\s.,;!?])/i.test(rawText);
+            applyLiveVoiceCommandsAndScheduleAI({ forceAI: hasCorrectCommand });
+        }
+
+        function applyLiveVoiceCommandsAndScheduleAI(options = {}) {
+            const textarea = document.getElementById('italian-note-area');
+            if (!textarea) return;
+
+            const currentRaw = textarea.value.trim();
+            if (!currentRaw) return;
+
+            const hasCorrectCommand = Boolean(options.forceAI) || /(?:^|[\s.,;!?])(?:correggi(?:\s+(?:la\s+)?nota)?|correggila)(?=$|[\s.,;!?])/i.test(currentRaw);
+
+            const strippedText = currentRaw
+                .replace(/(?:^|[\s.,;!?])(?:correggi(?:\s+(?:la\s+)?nota)?|correggila)(?=$|[\s.,;!?])/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .replace(/^[.,;:\s]+/, '')
+                .trim();
+
+            const parsed = parseVoiceCommandsAndMetadata(strippedText || currentRaw);
+
+            if (parsed.titleWasSpoken || !document.getElementById('note-title-input').value.trim()) {
+                document.getElementById('note-title-input').value = parsed.title;
+            }
+            if (parsed.tagsWereSpoken) {
+                setTagsFromArray(parsed.tags, true);
+            }
+
+            textarea.value = parsed.cleanedItalian;
+            state.confirmedItalianText = parsed.cleanedItalian;
+
+            clearTimeout(state.aiDebounceTimeout);
+
+            if (hasCorrectCommand) {
+                state.aiDebounceTimeout = setTimeout(() => {
+                    const latestText = document.getElementById('italian-note-area').value.trim();
+                    if (!latestText) return;
+                    const manualEnglishDraft = document.getElementById('english-note-area').value.trim();
+                    processAndTranslateNote(latestText, {
+                        manualEnglishDraft,
+                        forcePolish: true
+                    });
+                }, 150);
+            }
+        }
+
+        function syncManualEnglishInput() {
+            state.englishText = document.getElementById('english-note-area').value;
+        }
+
+        function toggleHistorySection() {
+            const drawer = document.getElementById('history-drawer');
+            const chevron = document.getElementById('history-chevron');
+            if (!drawer) return;
+
+            const isHidden = drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden', !isHidden);
+
+            if (chevron) {
+                chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+            }
+        }
+
+        // ==========================================
+        // PARSING COMANDI VOCALI ("il titolo è", "il tag è")
+        // ==========================================
+        function parseVoiceCommandsAndMetadata(inputText) {
+            let working = String(inputText || '').trim();
+            let spokenTitle = '';
+            let titleWasSpoken = false;
+            let spokenTags = [];
+            let tagsWereSpoken = false;
+
+            const titlePattern = /\b(?:il\s+titolo\s+(?:è|e)|titolo)\s+([^.,;!?]+?)(?=(?:\s+(?:il\s+tag\s+(?:è|e)|i\s+tag\s+sono|tag)\b|[.,;!?]|$))/i;
+            const titleMatch = working.match(titlePattern);
+            if (titleMatch && titleMatch[1]) {
+                const candidate = titleMatch[1].trim().replace(/^[:\-–]+/, '').trim();
+                if (candidate.length > 0) {
+                    spokenTitle = candidate.charAt(0).toUpperCase() + candidate.slice(1);
+                    titleWasSpoken = true;
+                    working = working.replace(titleMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                }
+            }
+
+            const tagPattern = /\b(?:il\s+tag\s+(?:è|e)|i\s+tag\s+sono|tags?)\s+([^.;!?]+?)(?=(?:\s+(?:il\s+titolo\s+(?:è|e)|titolo)\b|[.;!?]|$))/i;
+            const tagMatch = working.match(tagPattern);
+            if (tagMatch && tagMatch[1]) {
+                const rawTags = tagMatch[1].trim().replace(/^[:\-–]+/, '').trim();
+                if (rawTags.length > 0) {
+                    spokenTags = rawTags
+                        .split(/,|\be\b|\s+/)
+                        .map(t => t.toLowerCase().replace(/[^a-z0-9àèéìòù_-]/gi, '').trim())
+                        .filter(t => t.length > 0)
+                        .slice(0, 3);
+                    tagsWereSpoken = true;
+                    working = working.replace(tagMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                }
+            }
+
+            working = working.replace(/^[.,;:\s]+/, '').replace(/\s+([.,;!?])/g, '$1').trim();
+
+            let finalTitle = spokenTitle;
+            if (!finalTitle && working) {
+                finalTitle = generateFallbackTitle(working);
+            }
+
+            return {
+                cleanedItalian: working,
+                title: finalTitle,
+                titleWasSpoken,
+                tags: spokenTags,
+                tagsWereSpoken
+            };
+        }
+
+        function generateFallbackTitle(text) {
+            const clean = String(text || '')
+                .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!clean) return 'Nota';
+            const words = clean.split(' ').filter(w => w.length > 1).slice(0, 4);
+            const chosen = words.length > 0 ? words : clean.split(' ').slice(0, 3);
+            const phrase = chosen.join(' ');
+            return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+        }
+
+        // ==========================================
+        // GESTIONE TAG (MASSIMO 3 TAG)
+        // ==========================================
+        function sanitizeTagList(rawTags) {
+            const list = Array.isArray(rawTags) ? rawTags : String(rawTags || '').split(',');
+            const seen = new Set();
+            const result = [];
+
+            for (const item of list) {
+                const clean = String(item || '')
+                    .trim()
+                    .replace(/^#+/, '')
+                    .toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/[^a-z0-9àèéìòù_-]/g, '');
+
+                if (clean && !seen.has(clean)) {
+                    seen.add(clean);
+                    result.push(clean);
+                    if (result.length >= 3) break;
+                }
+            }
+            return result;
+        }
+
+        function setTagsFromArray(newTagsArray, syncInput = true) {
+            state.tags = sanitizeTagList(newTagsArray);
+            if (syncInput) {
+                document.getElementById('note-tags-input').value = state.tags.join(', ');
+            }
+            renderTagPills();
+        }
+
+        function handleManualTagsInput() {
+            const rawVal = document.getElementById('note-tags-input').value;
+            const parts = rawVal.split(',');
+            const sanitized = sanitizeTagList(parts);
+            state.tags = sanitized;
+
+            if (parts.filter(p => p.trim()).length > 3) {
+                document.getElementById('note-tags-input').value = sanitized.join(', ');
+                showToast('Puoi inserire al massimo 3 tag.', 'info');
+            }
+            renderTagPills();
+        }
+
+        function removeTag(tagToRemove) {
+            state.tags = state.tags.filter(t => t !== tagToRemove);
+            document.getElementById('note-tags-input').value = state.tags.join(', ');
+            renderTagPills();
+        }
+
+        function renderTagPills() {
+            const container = document.getElementById('tags-pills-container');
+            const counter = document.getElementById('tag-counter');
+            counter.textContent = `${state.tags.length}/3`;
+
+            if (state.tags.length === 0) {
+                container.innerHTML = `<span class="text-[11px] text-obs-subtle italic">Nessun tag impostato</span>`;
+                return;
+            }
+
+            container.innerHTML = state.tags.map(tag => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-obs-accent/15 border border-obs-accent/30 text-obs-accentLight font-mono text-xs">
+                    #${escapeHtml(tag)}
+                    <button type="button" onclick="removeTag('${escapeHtml(tag)}')" class="hover:text-white ml-0.5" title="Rimuovi tag">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </span>
+            `).join('');
+
+            lucide.createIcons({ nodes: [container] });
+        }
+
+        // ==========================================
+        // TRADUZIONE IN INGLESE E REVISIONE AI
+        // ==========================================
+        function getActiveGeminiKey() {
+            return (state.config.geminiKey && state.config.geminiKey.trim()) || ENV_GEMINI_KEY || '';
+        }
+
+        function basicEditorialPolish(text) {
+            const trimmed = String(text || '').replace(/\s+/g, ' ').trim();
+            if (!trimmed) return '';
+            const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+            return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+        }
+
+        async function triggerManualTranslation() {
+            const rawText = document.getElementById('italian-note-area').value.trim();
+            if (!rawText) {
+                showToast('Scrivi o detta prima una nota in italiano.', 'warning');
+                return;
+            }
+            const manualEnglishDraft = document.getElementById('english-note-area').value.trim();
+            await processAndTranslateNote(rawText, { manualEnglishDraft, forcePolish: true });
+        }
+
+        async function processAndTranslateNote(rawText, options = {}) {
+            const statusEl = document.getElementById('translation-status');
+            statusEl.classList.remove('hidden');
+            statusEl.classList.add('flex');
+
+            const manualEnglishDraft = (typeof options.manualEnglishDraft === 'string')
+                ? options.manualEnglishDraft.trim()
+                : document.getElementById('english-note-area').value.trim();
+
+            try {
+                const parsed = parseVoiceCommandsAndMetadata(rawText);
+                const currentTitleInput = document.getElementById('note-title-input').value.trim();
+                const resolvedTitle = parsed.titleWasSpoken
+                    ? parsed.title
+                    : (currentTitleInput || parsed.title || generateFallbackTitle(parsed.cleanedItalian || rawText));
+
+                document.getElementById('note-title-input').value = resolvedTitle;
+
+                if (parsed.tagsWereSpoken) {
+                    setTagsFromArray(parsed.tags, true);
+                }
+
+                const sourceItalian = parsed.cleanedItalian || rawText;
+                const apiKey = getActiveGeminiKey();
+
+                if (apiKey) {
+                    const aiResult = await translateAndPolishWithGemini(sourceItalian, manualEnglishDraft, apiKey);
+                    const finalItalian = (aiResult.italianText || basicEditorialPolish(sourceItalian)).trim();
+                    const finalEnglish = (aiResult.englishText || '').trim();
+
+                    document.getElementById('italian-note-area').value = finalItalian;
+                    state.confirmedItalianText = finalItalian;
+
+                    if (aiResult.title && (!currentTitleInput || parsed.titleWasSpoken)) {
+                        document.getElementById('note-title-input').value = aiResult.title.trim();
+                    }
+                    if (!parsed.tagsWereSpoken && Array.isArray(aiResult.tags) && aiResult.tags.length > 0 && state.tags.length === 0) {
+                        setTagsFromArray(aiResult.tags, true);
+                    }
+
+                    state.englishText = finalEnglish;
+                    document.getElementById('english-note-area').value = finalEnglish;
+                } else {
+                    const polishedItalian = basicEditorialPolish(sourceItalian);
+                    document.getElementById('italian-note-area').value = polishedItalian;
+                    state.confirmedItalianText = polishedItalian;
+
+                    const englishTranslation = await translateWithFreeMyMemory(polishedItalian);
+                    state.englishText = basicEditorialPolish(englishTranslation || manualEnglishDraft);
+                    document.getElementById('english-note-area').value = state.englishText;
+                }
+
+                showToast('Nota aggiornata e tradotta in inglese!', 'success');
+            } catch (err) {
+                console.warn('Errore traduzione:', err);
+                const fallbackItalian = basicEditorialPolish(rawText);
+                document.getElementById('italian-note-area').value = fallbackItalian;
+                state.confirmedItalianText = fallbackItalian;
+
+                try {
+                    const fallbackEn = await translateWithFreeMyMemory(fallbackItalian);
+                    state.englishText = basicEditorialPolish(fallbackEn || manualEnglishDraft);
+                    document.getElementById('english-note-area').value = state.englishText;
+                } catch (_) {
+                    if (!document.getElementById('english-note-area').value.trim()) {
+                        state.englishText = basicEditorialPolish(manualEnglishDraft || fallbackItalian);
+                        document.getElementById('english-note-area').value = state.englishText;
+                    }
+                }
+                showToast('Traduzione completata.', 'info');
+            } finally {
+                statusEl.classList.add('hidden');
+                statusEl.classList.remove('flex');
+            }
+        }
+
+        async function translateAndPolishWithGemini(italianText, englishDraft, apiKey) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const prompt = `Agisci come un esperto editor di dettatura, scrittura e traduzione inglese.
+Riceverai una nota in italiano (e un'eventuale bozza inglese).
+Devi restituire un oggetto JSON valido con:
+- "title": titolo conciso e chiaro in italiano (senza data).
+- "tags": array di massimo 3 tag brevi in minuscolo (solo se chiaramente pertinenti, altrimenti array vuoto []).
+- "italianText": il testo in italiano riscritto in modo chiaro, fluido, logico e ben punteggiato, preservando fedelmente il significato e le informazioni originali.
+- "englishText": una traduzione inglese naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
+
+Testo italiano:
+"""${italianText}"""
+${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                title: { type: 'STRING' },
+                                tags: { type: 'ARRAY', items: { type: 'STRING' } },
+                                italianText: { type: 'STRING' },
+                                englishText: { type: 'STRING' }
+                            },
+                            required: ['italianText', 'englishText']
+                        }
+                    }
+                })
+            });
+
+            if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+            const data = await res.json();
+            const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+            return JSON.parse(rawJson);
+        }
+
+        async function translateWithFreeMyMemory(text) {
+            const clean = String(text || '').trim();
+            if (!clean) return '';
+            const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=it|en`;
+            const res = await fetch(endpoint);
+            if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
+            const data = await res.json();
+            const translated = data?.responseData?.translatedText || '';
+            if (!translated || /MYMEMORY WARNING/i.test(translated)) {
+                throw new Error('Risposta MyMemory non valida');
+            }
+            return translated;
+        }
+
+        // ==========================================
+        // GENERAZIONE MARKDOWN, DOWNLOAD LOCALE E DRIVE
+        // ==========================================
+        function getFilenameAndTitle() {
+            const dateVal = document.getElementById('note-date-input').value || getTodayDateString();
+            let rawTitle = document.getElementById('note-title-input').value.trim();
+
+            if (!rawTitle) {
+                const bodyText = document.getElementById('italian-note-area').value.trim();
+                rawTitle = generateFallbackTitle(bodyText);
+                document.getElementById('note-title-input').value = rawTitle;
+            }
+
+            const safeTitle = rawTitle.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
+            return {
+                dateVal,
+                title: safeTitle,
+                filename: `${dateVal} - ${safeTitle}.md`
+            };
+        }
+
+        function buildMarkdownDocument() {
+            const { dateVal, title } = getFilenameAndTitle();
+            const timeVal = getCurrentTimeString();
+            const italianBody = document.getElementById('italian-note-area').value.trim();
+            const englishBody = document.getElementById('english-note-area').value.trim();
+            const tagsLine = state.tags.length > 0 ? `[${state.tags.join(', ')}]` : `[]`;
+
+            return `---
+created: ${dateVal} ${timeVal}
+type: inbox-note
+status: to-process
+tags: ${tagsLine}
+---
+
+# ${title}
+
+${italianBody}
+
+---
+
+## English Translation
+
+${englishBody}
+`;
+        }
+
+        function triggerFileDownload(filename, content) {
+            const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function downloadLocalMarkdown() {
+            const rawText = document.getElementById('italian-note-area').value.trim();
+            if (!rawText) {
+                showToast('Scrivi o detta prima una nota.', 'warning');
+                return;
+            }
+
+            if (state.isRecording) {
+                stopRecording(false);
+            }
+
+            await processAndTranslateNote(document.getElementById('italian-note-area').value.trim(), {
+                manualEnglishDraft: document.getElementById('english-note-area').value.trim(),
+                forcePolish: true
+            });
+
+            const { filename } = getFilenameAndTitle();
+            const mdContent = buildMarkdownDocument();
+
+            triggerFileDownload(filename, mdContent);
+            saveNoteToHistory({
+                id: 'local_' + Date.now(),
+                filename,
+                content: mdContent,
+                date: new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                location: 'Locale'
+            });
+
+            showToast(`Scaricato "${filename}" sul dispositivo!`, 'success');
+        }
+
+        // ==========================================
+        // GOOGLE DRIVE OAUTH 2.0 & UPLOAD DIRETTO
+        // ==========================================
+        function isTokenValid() {
+            return Boolean(state.accessToken && Date.now() < state.tokenExpiresAt);
+        }
+
+        function updateDriveUI(connected) {
+            const dot = document.getElementById('drive-dot');
+            const label = document.getElementById('drive-label');
+            if (connected) {
+                dot.classList.remove('bg-obs-yellow');
+                dot.classList.add('bg-obs-green');
+                label.textContent = 'Drive connesso';
+                label.classList.remove('text-obs-muted');
+                label.classList.add('text-obs-green');
+            } else {
+                dot.classList.add('bg-obs-yellow');
+                dot.classList.remove('bg-obs-green');
+                label.textContent = 'Connetti Drive';
+                label.classList.add('text-obs-muted');
+                label.classList.remove('text-obs-green');
+            }
+        }
+
+        function requestDriveToken(onSuccessCallback) {
+            const clientId = state.config.clientId || DEFAULTS.clientId;
+            if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+                showToast('Servizio Google non ancora pronto, riprova tra un attimo.', 'warning');
+                return;
+            }
+
+            try {
+                state.tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    callback: (response) => {
+                        if (response.error) {
+                            showToast(`Accesso Google negato (${response.error}).`, 'error');
+                            return;
+                        }
+                        state.accessToken = response.access_token;
+                        state.tokenExpiresAt = Date.now() + (response.expires_in * 1000) - 60000;
+                        updateDriveUI(true);
+                        showToast('Connesso a Google Drive!', 'success');
+                        if (typeof onSuccessCallback === 'function') {
+                            onSuccessCallback();
+                        }
+                    }
+                });
+                state.tokenClient.requestAccessToken({ prompt: '' });
+            } catch (err) {
+                console.error(err);
+                showToast('Errore di autenticazione Google OAuth.', 'error');
+            }
+        }
+
+        function connectGoogleDrive() {
+            requestDriveToken(null);
+        }
+
+        async function resolveFolderId(folderInput) {
+            const clean = (folderInput || DEFAULTS.folder).trim();
+            if (!clean.includes('/') && /^[a-zA-Z0-9_-]{20,}$/.test(clean)) {
+                return clean;
+            }
+
+            const segments = clean.split('/').map(s => s.trim()).filter(Boolean);
+            let parentId = 'root';
+
+            for (const folderName of segments) {
+                const escaped = folderName.replace(/'/g, "\\'");
+                const q = `name = '${escaped}' and mimeType = 'application/vnd.google-apps.folder' and '${parentId}' in parents and trashed = false`;
+                const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive`, {
+                    headers: { 'Authorization': `Bearer ${state.accessToken}` }
+                });
+                if (!searchRes.ok) throw new Error('Errore ricerca cartella su Drive');
+                const searchData = await searchRes.json();
+
+                if (searchData.files && searchData.files.length > 0) {
+                    parentId = searchData.files[0].id;
+                } else {
+                    const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${state.accessToken}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            name: folderName,
+                            mimeType: 'application/vnd.google-apps.folder',
+                            parents: [parentId]
+                        })
+                    });
+                    if (!createRes.ok) throw new Error(`Impossibile creare la cartella "${folderName}"`);
+                    const created = await createRes.json();
+                    parentId = created.id;
+                }
+            }
+
+            return parentId;
+        }
+
+        async function saveDirectlyToDrive() {
+            const rawText = document.getElementById('italian-note-area').value.trim();
+            if (!rawText) {
+                showToast('Scrivi o detta prima una nota.', 'warning');
+                return;
+            }
+
+            if (state.isRecording) {
+                stopRecording(false);
+            }
+
+            if (!isTokenValid()) {
+                requestDriveToken(() => {
+                    saveDirectlyToDrive();
+                });
+                return;
+            }
+
+            const saveBtn = document.getElementById('btn-save');
+            const saveLabel = document.getElementById('save-label');
+            saveBtn.disabled = true;
+            saveLabel.textContent = 'Salvataggio...';
+
+            try {
+                await processAndTranslateNote(document.getElementById('italian-note-area').value.trim(), {
+                    manualEnglishDraft: document.getElementById('english-note-area').value.trim(),
+                    forcePolish: true
+                });
+
+                const folderName = state.config.folder || DEFAULTS.folder;
+                const folderId = await resolveFolderId(folderName);
+                const { filename } = getFilenameAndTitle();
+                const mdContent = buildMarkdownDocument();
+
+                const boundary = '-------obsidian_note_boundary_' + Date.now();
+                const body =
+                    `\r\n--${boundary}\r\n` +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    JSON.stringify({
+                        name: filename,
+                        mimeType: 'text/markdown',
+                        parents: [folderId]
+                    }) +
+                    `\r\n--${boundary}\r\n` +
+                    'Content-Type: text/markdown; charset=UTF-8\r\n\r\n' +
+                    mdContent +
+                    `\r\n--${boundary}--`;
+
+                const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${state.accessToken}`,
+                        'Content-Type': `multipart/related; boundary="${boundary}"`
+                    },
+                    body
+                });
+
+                if (!uploadRes.ok) {
+                    throw new Error(`Upload Drive fallito (${uploadRes.status})`);
+                }
+
+                const uploaded = await uploadRes.json();
+
+                saveNoteToHistory({
+                    id: uploaded.id || Date.now().toString(),
+                    filename,
+                    content: mdContent,
+                    date: new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    location: folderName
+                });
+
+                showToast(`Salvato "${filename}" in ${folderName} su Google Drive!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore salvataggio Drive: ${err.message}`, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveLabel.textContent = 'Salva su Drive';
+            }
+        }
+
+        // ==========================================
+        // STORICO ULTIME 10 NOTE & PULIZIA
+        // ==========================================
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveNoteToHistory(item) {
+            let list = getHistory().filter(n => n.filename !== item.filename);
+            list.unshift(item);
+            list = list.slice(0, 10);
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = getHistory();
+            const badge = document.getElementById('history-badge');
+            const container = document.getElementById('history-list');
+            badge.textContent = `${list.length}/10`;
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-obs-subtle text-center py-3">Nessuna nota salvata di recente.</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map((note, idx) => `
+                <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-obs-surface border border-obs-border">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-mono text-xs text-white truncate">${escapeHtml(note.filename)}</p>
+                        <p class="text-[11px] text-obs-subtle">${escapeHtml(note.date)} · ${escapeHtml(note.location || 'Drive')}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openHistoryPreview(${idx})" class="p-1.5 rounded-lg text-obs-muted hover:text-white hover:bg-obs-elevated transition" title="Anteprima">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="downloadHistoryNote(${idx})" class="p-1.5 rounded-lg text-obs-muted hover:text-obs-green hover:bg-obs-elevated transition" title="Scarica .md">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons({ nodes: [container] });
+        }
+
+        function openHistoryPreview(index) {
+            const list = getHistory();
+            const note = list[index];
+            if (!note) return;
+
+            document.getElementById('modal-note-filename').textContent = note.filename;
+            document.getElementById('modal-note-body').textContent = note.content || '';
+
+            document.getElementById('modal-note-copy').onclick = () => {
+                const ta = document.createElement('textarea');
+                ta.value = note.content || '';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Markdown copiato!', 'success');
+            };
+
+            document.getElementById('modal-note-download').onclick = () => {
+                triggerFileDownload(note.filename, note.content || '');
+            };
+
+            const modal = document.getElementById('history-preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('history-preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadHistoryNote(index) {
+            const list = getHistory();
+            const note = list[index];
+            if (!note) return;
+            triggerFileDownload(note.filename, note.content || '');
+            showToast(`Scaricato "${note.filename}"`, 'success');
+        }
+
+        function clearCurrentNote() {
+            clearTimeout(state.aiDebounceTimeout);
+            state.lastFinalChunk = '';
+            state.confirmedItalianText = '';
+            state.englishText = '';
+            document.getElementById('note-date-input').value = getTodayDateString();
+            document.getElementById('note-title-input').value = '';
+            document.getElementById('italian-note-area').value = '';
+            document.getElementById('english-note-area').value = '';
+            setTagsFromArray([], true);
+            showToast('Nuova nota pronta.', 'info');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
