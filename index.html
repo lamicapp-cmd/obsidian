@@ -213,14 +213,20 @@
     <!-- AREA PRINCIPALE -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-5">
 
-        <!-- 1. Pulsante Microfono Principale -->
+        <!-- 1. Pulsante Microfono Principale + Tasto Azzera / Nuova nota -->
         <div class="flex flex-col items-center justify-center gap-2.5">
-            <button id="btn-record" onclick="toggleRecording()" class="w-full sm:w-auto min-w-[220px] py-3.5 px-7 rounded-2xl bg-obs-accent hover:bg-obs-accentHover text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-obs-accent/25 transition">
-                <i id="record-icon" data-lucide="mic" class="w-5 h-5"></i>
-                <span id="record-label">Avvia nota</span>
-            </button>
+            <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                <button id="btn-record" onclick="toggleRecording()" class="w-full sm:w-auto min-w-[220px] py-3.5 px-7 rounded-2xl bg-obs-accent hover:bg-obs-accentHover text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-obs-accent/25 transition">
+                    <i id="record-icon" data-lucide="mic" class="w-5 h-5"></i>
+                    <span id="record-label">Avvia nota</span>
+                </button>
+                <button id="btn-reset-note" type="button" onclick="resetForNewNote()" class="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-obs-surface hover:bg-obs-elevated border border-obs-border text-obs-text hover:text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg transition" title="Azzera tutto e prepara una nuova nota">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-obs-red"></i>
+                    <span>Azzera nota</span>
+                </button>
+            </div>
             <p id="recording-status" class="text-xs text-obs-subtle text-center">
-                Detta o scrivi la nota (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente... correggi"</span>)
+                Detta o scrivi fino a <span class="text-obs-muted font-medium">5000 parole</span> (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente... correggi"</span>)
             </p>
             <div id="interim-box" class="hidden w-full max-w-xl px-3.5 py-2 rounded-xl bg-obs-surface/90 border border-obs-accent/30 text-xs text-obs-accentLight italic text-center"></div>
         </div>
@@ -273,6 +279,7 @@
                     Scrittura Libera (Spazi e Punteggiatura)
                 </label>
                 <div class="flex items-center gap-3">
+                    <span id="free-word-counter" class="text-[11px] font-mono text-obs-subtle">0/5000 parole</span>
                     <button type="button" onclick="appendFreeTextToItalianNote(true)" class="text-[11px] font-medium text-obs-accentLight hover:text-white flex items-center gap-1 transition" title="Inserisci questo testo nella Nota in Italiano e traduci in Inglese e Spagnolo">
                         <i data-lucide="arrow-down-to-line" class="w-3 h-3"></i> Inserisci e Traduci
                     </button>
@@ -282,62 +289,71 @@
                 </div>
             </div>
 
-            <textarea id="free-writing-area" rows="3"
+            <textarea id="free-writing-area" rows="4" oninput="handleAreaWordLimit('free-writing-area', 'free-word-counter')"
                 spellcheck="true"
                 autocorrect="on"
                 autocapitalize="sentences"
-                placeholder="Scrivi normalmente in italiano usando spazi, virgole, punti, a capo e punteggiatura libera (verrà incluso e tradotto in inglese e spagnolo)..."
+                placeholder="Scrivi normalmente in italiano fino a 5000 parole usando spazi, virgole, punti, a capo e punteggiatura libera (verrà incluso e tradotto in inglese e spagnolo)..."
                 class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-green leading-relaxed resize-y transition"></textarea>
         </section>
 
         <!-- 3. Riquadro Nota in Italiano -->
         <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <label for="italian-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-muted flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-obs-accentLight"></span>
                     Nota in Italiano
                 </label>
-                <button onclick="clearCurrentNote()" class="text-[11px] text-obs-subtle hover:text-obs-red flex items-center gap-1 transition" title="Svuota tutti i campi">
-                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Nuova nota
-                </button>
+                <div class="flex items-center gap-3">
+                    <span id="italian-word-counter" class="text-[11px] font-mono text-obs-subtle">0/5000 parole</span>
+                    <button onclick="clearCurrentNote()" class="text-[11px] text-obs-subtle hover:text-obs-red flex items-center gap-1 transition" title="Svuota tutti i campi">
+                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Nuova nota
+                    </button>
+                </div>
             </div>
 
-            <textarea id="italian-note-area" rows="5" oninput="syncManualItalianInput()"
-                placeholder="Detta a voce o scrivi liberamente la tua nota in italiano qui (puoi dire anche 'correggi')..."
+            <textarea id="italian-note-area" rows="8" oninput="syncManualItalianInput()"
+                placeholder="Detta a voce o scrivi liberamente la tua nota in italiano (fino a 5000 parole; puoi dire anche 'correggi')..."
                 class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent leading-relaxed resize-y transition"></textarea>
         </section>
 
         <!-- 4. Riquadro Traduzione in Inglese -->
         <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg relative">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="english-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-blue flex items-center gap-1.5">
                     <i data-lucide="languages" class="w-3.5 h-3.5"></i>
                     Traduzione in Inglese
                 </label>
 
-                <div id="translation-status" class="hidden items-center gap-1.5 text-xs font-medium text-obs-accentLight">
-                    <div class="w-3.5 h-3.5 border-2 border-obs-accentLight border-t-transparent rounded-full animate-spin"></div>
-                    <span>Traduzione in inglese e spagnolo in corso...</span>
+                <div class="flex items-center gap-3">
+                    <span id="english-word-counter" class="text-[11px] font-mono text-obs-subtle">0/5000 parole</span>
+                    <div id="translation-status" class="hidden items-center gap-1.5 text-xs font-medium text-obs-accentLight">
+                        <div class="w-3.5 h-3.5 border-2 border-obs-accentLight border-t-transparent rounded-full animate-spin"></div>
+                        <span id="translation-status-text">Traduzione in inglese e spagnolo in corso...</span>
+                    </div>
                 </div>
             </div>
 
-            <textarea id="english-note-area" rows="4" oninput="syncManualEnglishInput()"
-                placeholder="La traduzione in inglese apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
+            <textarea id="english-note-area" rows="6" oninput="syncManualEnglishInput()"
+                placeholder="La traduzione in inglese (fino a 5000 parole) apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
                 class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text/95 placeholder-obs-subtle focus:outline-none focus:border-obs-blue leading-relaxed resize-y transition"></textarea>
         </section>
 
         <!-- 4B. Riquadro Traduzione in Spagnolo -->
         <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg relative">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <label for="spanish-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-yellow flex items-center gap-1.5">
                     <i data-lucide="languages" class="w-3.5 h-3.5"></i>
                     Traduzione in Spagnolo
                 </label>
-                <span class="text-[11px] text-obs-subtle font-mono">ES</span>
+                <div class="flex items-center gap-3">
+                    <span id="spanish-word-counter" class="text-[11px] font-mono text-obs-subtle">0/5000 parole</span>
+                    <span class="text-[11px] text-obs-subtle font-mono">ES</span>
+                </div>
             </div>
 
-            <textarea id="spanish-note-area" rows="4" oninput="syncManualSpanishInput()"
-                placeholder="La traduzione in spagnolo apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
+            <textarea id="spanish-note-area" rows="6" oninput="syncManualSpanishInput()"
+                placeholder="La traduzione in spagnolo (fino a 5000 parole) apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
                 class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text/95 placeholder-obs-subtle focus:outline-none focus:border-obs-yellow leading-relaxed resize-y transition"></textarea>
         </section>
 
@@ -381,6 +397,8 @@
         // ==========================================
         // VALORI PREDEFINITI E STATO
         // ==========================================
+        const MAX_WORDS = 5000;
+
         const DEFAULTS = {
             appName: 'obsidian-note',
             clientId: '66830654260-akgckcnom3qog0s953om455f6j6kmpgf.apps.googleusercontent.com',
@@ -407,8 +425,73 @@
             spanishText: '',
             accessToken: null,
             tokenExpiresAt: 0,
-            tokenClient: null
+            tokenClient: null,
+            lastLimitToastAt: 0
         };
+
+        // ==========================================
+        // GESTIONE LIMITE 5000 PAROLE E CONTATORI
+        // ==========================================
+        function countWords(text) {
+            const trimmed = String(text || '').trim();
+            if (!trimmed) return 0;
+            return trimmed.split(/\s+/).length;
+        }
+
+        function enforceWordLimitOnText(text, maxWords = MAX_WORDS) {
+            const raw = String(text || '');
+            const matches = [...raw.matchAll(/\S+/g)];
+            if (matches.length <= maxWords) {
+                return { text: raw, wordCount: matches.length, truncated: false };
+            }
+            const cutoffEnd = matches[maxWords - 1].index + matches[maxWords - 1][0].length;
+            return {
+                text: raw.slice(0, cutoffEnd),
+                wordCount: maxWords,
+                truncated: true
+            };
+        }
+
+        function updateWordCounterBadge(counterId, count) {
+            const el = document.getElementById(counterId);
+            if (!el) return;
+            el.textContent = `${count}/${MAX_WORDS} parole`;
+            el.classList.remove('text-obs-subtle', 'text-obs-yellow', 'text-obs-red');
+            if (count >= MAX_WORDS) {
+                el.classList.add('text-obs-red');
+            } else if (count >= Math.floor(MAX_WORDS * 0.9)) {
+                el.classList.add('text-obs-yellow');
+            } else {
+                el.classList.add('text-obs-subtle');
+            }
+        }
+
+        function notifyWordLimitReached() {
+            const now = Date.now();
+            if (now - state.lastLimitToastAt > 2500) {
+                state.lastLimitToastAt = now;
+                showToast(`Limite massimo di ${MAX_WORDS} parole raggiunto.`, 'warning');
+            }
+        }
+
+        function handleAreaWordLimit(areaId, counterId) {
+            const area = document.getElementById(areaId);
+            if (!area) return 0;
+            const res = enforceWordLimitOnText(area.value, MAX_WORDS);
+            if (res.truncated) {
+                area.value = res.text;
+                notifyWordLimitReached();
+            }
+            updateWordCounterBadge(counterId, res.wordCount);
+            return res.wordCount;
+        }
+
+        function refreshAllWordCounters() {
+            handleAreaWordLimit('free-writing-area', 'free-word-counter');
+            handleAreaWordLimit('italian-note-area', 'italian-word-counter');
+            handleAreaWordLimit('english-note-area', 'english-word-counter');
+            handleAreaWordLimit('spanish-note-area', 'spanish-word-counter');
+        }
 
         // ==========================================
         // INIZIALIZZAZIONE
@@ -420,6 +503,7 @@
             initSpeechRecognition();
             renderHistory();
             renderTagPills();
+            refreshAllWordCounters();
 
             const hintEl = document.getElementById('current-origin-hint');
             if (hintEl && window.location.origin !== DEFAULTS.origin) {
@@ -440,10 +524,17 @@
 
             if (freeText) {
                 const separator = existing ? '\n\n' : '';
-                itArea.value = existing + separator + freeText;
+                const mergedRaw = existing + separator + freeText;
+                const enforced = enforceWordLimitOnText(mergedRaw, MAX_WORDS);
+                itArea.value = enforced.text;
                 state.confirmedItalianText = itArea.value;
-                if (clearAfterMerge) {
+                updateWordCounterBadge('italian-word-counter', enforced.wordCount);
+
+                if (enforced.truncated) {
+                    notifyWordLimitReached();
+                } else if (clearAfterMerge) {
                     freeArea.value = '';
+                    updateWordCounterBadge('free-word-counter', 0);
                 }
             }
 
@@ -474,6 +565,7 @@
             const freeArea = document.getElementById('free-writing-area');
             if (freeArea) {
                 freeArea.value = '';
+                updateWordCounterBadge('free-word-counter', 0);
                 freeArea.focus();
             }
         }
@@ -657,7 +749,7 @@
                 btn.classList.add('bg-obs-red', 'recording-pulse');
                 document.getElementById('record-icon').setAttribute('data-lucide', 'square');
                 document.getElementById('record-label').textContent = 'Stop';
-                document.getElementById('recording-status').textContent = 'In ascolto... parla chiaramente in italiano.';
+                document.getElementById('recording-status').textContent = 'In ascolto... parla chiaramente in italiano (fino a 5000 parole).';
                 lucide.createIcons({ nodes: [btn] });
             };
 
@@ -698,9 +790,18 @@
                     const existing = textarea.value.trim();
                     const separator = existing && !existing.endsWith('\n') ? ' ' : '';
 
-                    textarea.value = existing + separator + rawJoined;
+                    const combinedRaw = existing + separator + rawJoined;
+                    const enforced = enforceWordLimitOnText(combinedRaw, MAX_WORDS);
+                    textarea.value = enforced.text;
                     state.confirmedItalianText = textarea.value;
+                    updateWordCounterBadge('italian-word-counter', enforced.wordCount);
                     textarea.scrollTop = textarea.scrollHeight;
+
+                    if (enforced.truncated) {
+                        notifyWordLimitReached();
+                        stopRecording(false);
+                        return;
+                    }
 
                     applyLiveVoiceCommandsAndScheduleAI({ forceAI: hasCorrectCommand });
                 }
@@ -733,6 +834,11 @@
             if (state.isRecording) {
                 stopRecording(false);
             } else {
+                const currentCount = countWords(document.getElementById('italian-note-area').value);
+                if (currentCount >= MAX_WORDS) {
+                    notifyWordLimitReached();
+                    return;
+                }
                 try {
                     state.lastFinalChunk = '';
                     state.recognition.start();
@@ -754,7 +860,7 @@
             btn.classList.remove('bg-obs-red', 'recording-pulse');
             document.getElementById('record-icon').setAttribute('data-lucide', 'mic');
             document.getElementById('record-label').textContent = 'Avvia nota';
-            document.getElementById('recording-status').innerHTML = 'Detta o scrivi la nota (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente..."</span>)';
+            document.getElementById('recording-status').innerHTML = 'Detta o scrivi fino a <span class="text-obs-muted font-medium">5000 parole</span> (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente... correggi"</span>)';
             document.getElementById('interim-box').classList.add('hidden');
             lucide.createIcons({ nodes: [btn] });
 
@@ -769,8 +875,10 @@
                     parsed.tagsWereSpoken ? parsed.tags : state.tags
                 );
                 setTagsFromArray(resolvedTags, true);
-                document.getElementById('italian-note-area').value = parsed.cleanedItalian;
-                state.confirmedItalianText = parsed.cleanedItalian;
+                const enforced = enforceWordLimitOnText(parsed.cleanedItalian, MAX_WORDS);
+                document.getElementById('italian-note-area').value = enforced.text;
+                state.confirmedItalianText = enforced.text;
+                updateWordCounterBadge('italian-word-counter', enforced.wordCount);
             }
 
             if (shouldProcess && text) {
@@ -783,6 +891,13 @@
         // ==========================================
         function syncManualItalianInput() {
             const textarea = document.getElementById('italian-note-area');
+            const enforced = enforceWordLimitOnText(textarea.value, MAX_WORDS);
+            if (enforced.truncated) {
+                textarea.value = enforced.text;
+                notifyWordLimitReached();
+            }
+            updateWordCounterBadge('italian-word-counter', enforced.wordCount);
+
             const rawText = textarea.value;
             state.confirmedItalianText = rawText;
 
@@ -806,7 +921,7 @@
 
             const strippedText = currentRaw
                 .replace(/(?:^|[\s.,;!?])(?:correggi(?:\s+(?:la\s+)?nota)?|correggila)(?=$|[\s.,;!?])/gi, ' ')
-                .replace(/\s+/g, ' ')
+                .replace(/[ \t]+/g, ' ')
                 .replace(/^[.,;:\s]+/, '')
                 .trim();
 
@@ -822,8 +937,10 @@
             const structuredTags = buildWorkPrivatePlusTwoTags(parsed.cleanedItalian || currentRaw, candidateTags);
             setTagsFromArray(structuredTags, true);
 
-            textarea.value = parsed.cleanedItalian;
-            state.confirmedItalianText = parsed.cleanedItalian;
+            const enforced = enforceWordLimitOnText(parsed.cleanedItalian, MAX_WORDS);
+            textarea.value = enforced.text;
+            state.confirmedItalianText = enforced.text;
+            updateWordCounterBadge('italian-word-counter', enforced.wordCount);
 
             clearTimeout(state.aiDebounceTimeout);
 
@@ -843,11 +960,25 @@
         }
 
         function syncManualEnglishInput() {
-            state.englishText = document.getElementById('english-note-area').value;
+            const area = document.getElementById('english-note-area');
+            const enforced = enforceWordLimitOnText(area.value, MAX_WORDS);
+            if (enforced.truncated) {
+                area.value = enforced.text;
+                notifyWordLimitReached();
+            }
+            updateWordCounterBadge('english-word-counter', enforced.wordCount);
+            state.englishText = area.value;
         }
 
         function syncManualSpanishInput() {
-            state.spanishText = document.getElementById('spanish-note-area').value;
+            const area = document.getElementById('spanish-note-area');
+            const enforced = enforceWordLimitOnText(area.value, MAX_WORDS);
+            if (enforced.truncated) {
+                area.value = enforced.text;
+                notifyWordLimitReached();
+            }
+            updateWordCounterBadge('spanish-word-counter', enforced.wordCount);
+            state.spanishText = area.value;
         }
 
         function toggleHistorySection() {
@@ -880,7 +1011,7 @@
                 if (candidate.length > 0) {
                     spokenTitle = candidate.charAt(0).toUpperCase() + candidate.slice(1);
                     titleWasSpoken = true;
-                    working = working.replace(titleMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                    working = working.replace(titleMatch[0], ' ').replace(/[ \t]+/g, ' ').trim();
                 }
             }
 
@@ -895,11 +1026,11 @@
                         .filter(t => t.length > 0)
                         .slice(0, 3);
                     tagsWereSpoken = true;
-                    working = working.replace(tagMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                    working = working.replace(tagMatch[0], ' ').replace(/[ \t]+/g, ' ').trim();
                 }
             }
 
-            working = working.replace(/^[.,;:\s]+/, '').replace(/\s+([.,;!?])/g, '$1').trim();
+            working = working.replace(/^[.,;:\s]+/, '').replace(/[ \t]+([.,;!?])/g, '$1').trim();
 
             let finalTitle = spokenTitle;
             if (!finalTitle && working) {
@@ -1125,6 +1256,81 @@
         }
 
         // ==========================================
+        // SUDDIVISIONE IN BLOCCHI (CHUNKING) FINO A 5000 PAROLE
+        // ==========================================
+        function splitTextIntoChunks(text, maxChars = 420) {
+            const clean = String(text || '').trim();
+            if (!clean) return [];
+            if (clean.length <= maxChars) return [clean];
+
+            const paragraphs = clean.split(/\n{2,}/);
+            const chunks = [];
+            let current = '';
+
+            for (const para of paragraphs) {
+                const trimmedPara = para.trim();
+                if (!trimmedPara) continue;
+
+                if (trimmedPara.length > maxChars) {
+                    if (current) {
+                        chunks.push(current.trim());
+                        current = '';
+                    }
+                    const sentences = trimmedPara.match(/[^.!?]+[.!?]*\s*/g) || [trimmedPara];
+                    for (const sentence of sentences) {
+                        const s = sentence.trim();
+                        if (!s) continue;
+                        if (s.length > maxChars) {
+                            const words = s.split(/\s+/);
+                            let wordPart = '';
+                            for (const w of words) {
+                                if ((wordPart + ' ' + w).trim().length > maxChars) {
+                                    if (wordPart) chunks.push(wordPart.trim());
+                                    wordPart = w;
+                                } else {
+                                    wordPart = (wordPart ? wordPart + ' ' : '') + w;
+                                }
+                            }
+                            if (wordPart) current = wordPart;
+                        } else if ((current + ' ' + s).trim().length > maxChars) {
+                            if (current) chunks.push(current.trim());
+                            current = s;
+                        } else {
+                            current = (current ? current + ' ' : '') + s;
+                        }
+                    }
+                } else if ((current + '\n\n' + trimmedPara).trim().length > maxChars) {
+                    if (current) chunks.push(current.trim());
+                    current = trimmedPara;
+                } else {
+                    current = current ? `${current}\n\n${trimmedPara}` : trimmedPara;
+                }
+            }
+
+            if (current.trim()) {
+                chunks.push(current.trim());
+            }
+
+            return chunks;
+        }
+
+        async function translateLongTextWithMyMemory(text, langpair = 'it|en', onProgress = null) {
+            const chunks = splitTextIntoChunks(text, 420);
+            if (chunks.length === 0) return '';
+            const translatedParts = [];
+
+            for (let i = 0; i < chunks.length; i++) {
+                if (typeof onProgress === 'function' && chunks.length > 1) {
+                    onProgress(i + 1, chunks.length);
+                }
+                const part = await translateWithFreeMyMemory(chunks[i], langpair);
+                translatedParts.push(part);
+            }
+
+            return translatedParts.join('\n\n');
+        }
+
+        // ==========================================
         // TRADUZIONE IN INGLESE, SPAGNOLO E REVISIONE AI
         // ==========================================
         function getActiveGeminiKey() {
@@ -1132,10 +1338,18 @@
         }
 
         function basicEditorialPolish(text) {
-            const trimmed = String(text || '').replace(/\s+/g, ' ').trim();
-            if (!trimmed) return '';
-            const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-            return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+            const raw = String(text || '').trim();
+            if (!raw) return '';
+            return raw
+                .split(/\n{2,}/)
+                .map(para => {
+                    const trimmed = para.replace(/[ \t]+/g, ' ').trim();
+                    if (!trimmed) return '';
+                    const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+                    return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+                })
+                .filter(Boolean)
+                .join('\n\n');
         }
 
         async function triggerManualTranslation() {
@@ -1155,8 +1369,12 @@
 
         async function processAndTranslateNote(rawText, options = {}) {
             const statusEl = document.getElementById('translation-status');
+            const statusTextEl = document.getElementById('translation-status-text');
             statusEl.classList.remove('hidden');
             statusEl.classList.add('flex');
+            if (statusTextEl) {
+                statusTextEl.textContent = 'Traduzione in inglese e spagnolo in corso...';
+            }
 
             const manualEnglishDraft = (typeof options.manualEnglishDraft === 'string')
                 ? options.manualEnglishDraft.trim()
@@ -1175,86 +1393,128 @@
 
                 document.getElementById('note-title-input').value = resolvedTitle;
 
-                const sourceItalian = parsed.cleanedItalian || rawText;
+                const enforcedSource = enforceWordLimitOnText(parsed.cleanedItalian || rawText, MAX_WORDS);
+                const sourceItalian = enforcedSource.text;
                 const apiKey = getActiveGeminiKey();
 
                 if (apiKey) {
-                    const aiResult = await translateAndPolishWithGemini(sourceItalian, manualEnglishDraft, manualSpanishDraft, apiKey);
-                    const finalItalian = (aiResult.italianText || basicEditorialPolish(sourceItalian)).trim();
-                    const finalEnglish = (aiResult.englishText || '').trim();
-                    const finalSpanish = (aiResult.spanishText || '').trim();
+                    const geminiChunks = splitTextIntoChunks(sourceItalian, 6500);
+                    let finalItalianParts = [];
+                    let finalEnglishParts = [];
+                    let finalSpanishParts = [];
+                    let firstAiTitle = '';
+                    let firstAiTags = [];
+
+                    for (let i = 0; i < geminiChunks.length; i++) {
+                        if (statusTextEl && geminiChunks.length > 1) {
+                            statusTextEl.textContent = `Elaborazione blocco ${i + 1}/${geminiChunks.length}...`;
+                        }
+                        const aiResult = await translateAndPolishWithGemini(
+                            geminiChunks[i],
+                            i === 0 ? manualEnglishDraft : '',
+                            i === 0 ? manualSpanishDraft : '',
+                            apiKey
+                        );
+                        if (i === 0) {
+                            firstAiTitle = aiResult.title || '';
+                            firstAiTags = aiResult.tags || [];
+                        }
+                        finalItalianParts.push((aiResult.italianText || basicEditorialPolish(geminiChunks[i])).trim());
+                        finalEnglishParts.push((aiResult.englishText || '').trim());
+                        finalSpanishParts.push((aiResult.spanishText || '').trim());
+                    }
+
+                    const finalItalian = enforceWordLimitOnText(finalItalianParts.join('\n\n'), MAX_WORDS).text;
+                    const finalEnglish = enforceWordLimitOnText(finalEnglishParts.join('\n\n'), MAX_WORDS).text;
+                    const finalSpanish = enforceWordLimitOnText(finalSpanishParts.join('\n\n'), MAX_WORDS).text;
 
                     document.getElementById('italian-note-area').value = finalItalian;
                     state.confirmedItalianText = finalItalian;
+                    updateWordCounterBadge('italian-word-counter', countWords(finalItalian));
 
-                    if (aiResult.title && (!currentTitleInput || parsed.titleWasSpoken)) {
-                        document.getElementById('note-title-input').value = aiResult.title.trim();
+                    if (firstAiTitle && (!currentTitleInput || parsed.titleWasSpoken)) {
+                        document.getElementById('note-title-input').value = firstAiTitle.trim();
                     }
 
                     const baseTagsForMerge = parsed.tagsWereSpoken ? parsed.tags : state.tags;
-                    const finalTags = buildWorkPrivatePlusTwoTags(finalItalian, baseTagsForMerge, aiResult.tags || []);
+                    const finalTags = buildWorkPrivatePlusTwoTags(finalItalian, baseTagsForMerge, firstAiTags);
                     setTagsFromArray(finalTags, true);
 
                     state.englishText = finalEnglish;
                     document.getElementById('english-note-area').value = finalEnglish;
+                    updateWordCounterBadge('english-word-counter', countWords(finalEnglish));
 
                     state.spanishText = finalSpanish;
                     document.getElementById('spanish-note-area').value = finalSpanish;
+                    updateWordCounterBadge('spanish-word-counter', countWords(finalSpanish));
                 } else {
-                    const polishedItalian = basicEditorialPolish(sourceItalian);
+                    const polishedItalian = enforceWordLimitOnText(basicEditorialPolish(sourceItalian), MAX_WORDS).text;
                     document.getElementById('italian-note-area').value = polishedItalian;
                     state.confirmedItalianText = polishedItalian;
+                    updateWordCounterBadge('italian-word-counter', countWords(polishedItalian));
 
                     const baseTagsForMerge = parsed.tagsWereSpoken ? parsed.tags : state.tags;
                     const finalTags = buildWorkPrivatePlusTwoTags(polishedItalian, baseTagsForMerge, []);
                     setTagsFromArray(finalTags, true);
 
                     const [englishTranslation, spanishTranslation] = await Promise.all([
-                        translateWithFreeMyMemory(polishedItalian, 'it|en'),
-                        translateWithFreeMyMemory(polishedItalian, 'it|es')
+                        translateLongTextWithMyMemory(polishedItalian, 'it|en', (cur, tot) => {
+                            if (statusTextEl) statusTextEl.textContent = `Traduzione EN/ES blocco ${cur}/${tot}...`;
+                        }),
+                        translateLongTextWithMyMemory(polishedItalian, 'it|es')
                     ]);
 
-                    state.englishText = basicEditorialPolish(englishTranslation || manualEnglishDraft);
+                    state.englishText = enforceWordLimitOnText(basicEditorialPolish(englishTranslation || manualEnglishDraft), MAX_WORDS).text;
                     document.getElementById('english-note-area').value = state.englishText;
+                    updateWordCounterBadge('english-word-counter', countWords(state.englishText));
 
-                    state.spanishText = basicEditorialPolish(spanishTranslation || manualSpanishDraft);
+                    state.spanishText = enforceWordLimitOnText(basicEditorialPolish(spanishTranslation || manualSpanishDraft), MAX_WORDS).text;
                     document.getElementById('spanish-note-area').value = state.spanishText;
+                    updateWordCounterBadge('spanish-word-counter', countWords(state.spanishText));
                 }
 
                 showToast('Nota aggiornata, taggata e tradotta in inglese e spagnolo!', 'success');
             } catch (err) {
                 console.warn('Errore traduzione:', err);
-                const fallbackItalian = basicEditorialPolish(rawText);
+                const fallbackItalian = enforceWordLimitOnText(basicEditorialPolish(rawText), MAX_WORDS).text;
                 document.getElementById('italian-note-area').value = fallbackItalian;
                 state.confirmedItalianText = fallbackItalian;
+                updateWordCounterBadge('italian-word-counter', countWords(fallbackItalian));
 
                 const fallbackTags = buildWorkPrivatePlusTwoTags(fallbackItalian, state.tags, []);
                 setTagsFromArray(fallbackTags, true);
 
                 try {
                     const [fallbackEn, fallbackEs] = await Promise.all([
-                        translateWithFreeMyMemory(fallbackItalian, 'it|en').catch(() => ''),
-                        translateWithFreeMyMemory(fallbackItalian, 'it|es').catch(() => '')
+                        translateLongTextWithMyMemory(fallbackItalian, 'it|en').catch(() => ''),
+                        translateLongTextWithMyMemory(fallbackItalian, 'it|es').catch(() => '')
                     ]);
-                    state.englishText = basicEditorialPolish(fallbackEn || manualEnglishDraft || fallbackItalian);
+                    state.englishText = enforceWordLimitOnText(basicEditorialPolish(fallbackEn || manualEnglishDraft || fallbackItalian), MAX_WORDS).text;
                     document.getElementById('english-note-area').value = state.englishText;
+                    updateWordCounterBadge('english-word-counter', countWords(state.englishText));
 
-                    state.spanishText = basicEditorialPolish(fallbackEs || manualSpanishDraft || fallbackItalian);
+                    state.spanishText = enforceWordLimitOnText(basicEditorialPolish(fallbackEs || manualSpanishDraft || fallbackItalian), MAX_WORDS).text;
                     document.getElementById('spanish-note-area').value = state.spanishText;
+                    updateWordCounterBadge('spanish-word-counter', countWords(state.spanishText));
                 } catch (_) {
                     if (!document.getElementById('english-note-area').value.trim()) {
-                        state.englishText = basicEditorialPolish(manualEnglishDraft || fallbackItalian);
+                        state.englishText = enforceWordLimitOnText(basicEditorialPolish(manualEnglishDraft || fallbackItalian), MAX_WORDS).text;
                         document.getElementById('english-note-area').value = state.englishText;
+                        updateWordCounterBadge('english-word-counter', countWords(state.englishText));
                     }
                     if (!document.getElementById('spanish-note-area').value.trim()) {
-                        state.spanishText = basicEditorialPolish(manualSpanishDraft || fallbackItalian);
+                        state.spanishText = enforceWordLimitOnText(basicEditorialPolish(manualSpanishDraft || fallbackItalian), MAX_WORDS).text;
                         document.getElementById('spanish-note-area').value = state.spanishText;
+                        updateWordCounterBadge('spanish-word-counter', countWords(state.spanishText));
                     }
                 }
                 showToast('Traduzione completata.', 'info');
             } finally {
                 statusEl.classList.add('hidden');
                 statusEl.classList.remove('flex');
+                if (statusTextEl) {
+                    statusTextEl.textContent = 'Traduzione in inglese e spagnolo in corso...';
+                }
             }
         }
 
@@ -1265,9 +1525,9 @@ Riceverai una nota in italiano (ed eventuali bozze in inglese o spagnolo).
 Devi restituire un oggetto JSON valido con:
 - "title": titolo conciso e chiaro in italiano (senza data).
 - "tags": array di massimo 3 tag brevi in minuscolo: il PRIMO tag deve obbligatoriamente essere "lavoro" oppure "privato" in base al contesto della nota, seguito da al massimo altri 2 tag brevi e pertinenti in italiano.
-- "italianText": il testo in italiano riscritto in modo chiaro, fluido, logico e ben punteggiato, preservando fedelmente il significato e le informazioni originali.
-- "englishText": una traduzione in inglese naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
-- "spanishText": una traduzione in spagnolo naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
+- "italianText": il testo in italiano riscritto in modo chiaro, fluido, logico e ben punteggiato, preservando integralmente ogni dettaglio, paragrafo e informazione originale senza riassumere.
+- "englishText": una traduzione integrale in inglese naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
+- "spanishText": una traduzione integrale in spagnolo naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
 
 Testo italiano:
 """${italianText}"""
@@ -1709,8 +1969,35 @@ ${spanishBody}
             document.getElementById('italian-note-area').value = '';
             document.getElementById('english-note-area').value = '';
             document.getElementById('spanish-note-area').value = '';
+            refreshAllWordCounters();
             setTagsFromArray([], true);
             showToast('Nuova nota pronta.', 'info');
+        }
+
+        function resetForNewNote() {
+            if (state.isRecording) {
+                state.isRecording = false;
+                clearTimeout(state.restartTimeout);
+                if (state.recognition) {
+                    try { state.recognition.stop(); } catch (e) {}
+                }
+                const btn = document.getElementById('btn-record');
+                btn.classList.add('bg-obs-accent', 'hover:bg-obs-accentHover');
+                btn.classList.remove('bg-obs-red', 'recording-pulse');
+                document.getElementById('record-icon').setAttribute('data-lucide', 'mic');
+                document.getElementById('record-label').textContent = 'Avvia nota';
+                document.getElementById('recording-status').innerHTML = 'Detta o scrivi fino a <span class="text-obs-muted font-medium">5000 parole</span> (es. <span class="text-obs-muted">"il titolo è Riunione, il tag è lavoro, urgente... correggi"</span>)';
+                document.getElementById('interim-box').classList.add('hidden');
+                lucide.createIcons({ nodes: [btn] });
+            }
+            const statusEl = document.getElementById('translation-status');
+            if (statusEl) {
+                statusEl.classList.add('hidden');
+                statusEl.classList.remove('flex');
+            }
+            clearCurrentNote();
+            const itArea = document.getElementById('italian-note-area');
+            if (itArea) itArea.focus();
         }
 
         function escapeHtml(str) {
