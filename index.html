@@ -111,7 +111,7 @@
 
                 <div class="space-y-1.5">
                     <label for="cfg-gemini-key" class="block text-xs font-medium text-obs-muted">
-                        Gemini API Key <span class="text-obs-subtle font-normal">(opzionale — se vuota usa il traduttore gratuito automatico)</span>
+                        Chiave API Gemini <span class="text-obs-subtle font-normal">(opzionale — se vuota usa il traduttore gratuito automatico IT → EN/ES)</span>
                     </label>
                     <input type="password" id="cfg-gemini-key" placeholder="AIzaSy... (opzionale)"
                         class="w-full px-3.5 py-2.5 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent transition">
@@ -172,7 +172,7 @@
             <div class="p-5 overflow-y-auto flex-1">
                 <pre id="modal-note-body" class="font-mono text-xs text-obs-text whitespace-pre-wrap bg-obs-bg p-4 rounded-xl border border-obs-border leading-relaxed"></pre>
             </div>
-            <div class="px-5 py-3.5 border-t border-obs-border bg-obs-bg/50 flex items-center justify-end gap-2">
+            <div class="px-5 py-3.5 border-t border-obs-border bg-obs-bg/50 flex flex-wrap items-center justify-end gap-2">
                 <button id="modal-note-copy" class="px-3.5 py-2 rounded-xl bg-obs-elevated hover:bg-obs-border text-obs-text text-xs font-medium flex items-center gap-1.5 transition">
                     <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copia
                 </button>
@@ -225,7 +225,7 @@
             <div id="interim-box" class="hidden w-full max-w-xl px-3.5 py-2 rounded-xl bg-obs-surface/90 border border-obs-accent/30 text-xs text-obs-accentLight italic text-center"></div>
         </div>
 
-        <!-- 2. Scheda Nome File (YYYY-MM-DD - Titolo.md) e Tag (Max 3) -->
+        <!-- 2. Scheda Nome File (YYYY-MM-DD - Titolo.md) e Tag (lavoro/privato + fino a 2 tag) -->
         <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
@@ -253,16 +253,41 @@
                 <div class="flex items-center justify-between">
                     <label for="note-tags-input" class="text-xs font-medium text-obs-muted flex items-center gap-1.5">
                         <i data-lucide="hash" class="w-3.5 h-3.5 text-obs-accentLight"></i>
-                        Tag <span class="text-[11px] text-obs-subtle">(max 3 — usa "il tag è..." o scrivi qui)</span>
+                        Tag <span class="text-[11px] text-obs-subtle">(lavoro / privato + max 2 tag extra)</span>
                     </label>
                     <span id="tag-counter" class="text-[11px] font-mono text-obs-subtle">0/3</span>
                 </div>
 
-                <input type="text" id="note-tags-input" oninput="handleManualTagsInput()" placeholder="Nessun tag (scrivi fino a 3 tag separati da virgola, es. lavoro, idee)"
+                <input type="text" id="note-tags-input" oninput="handleManualTagsInput()" placeholder="Ambito (lavoro o privato) + fino a 2 tag, es. lavoro, progetto, urgente"
                     class="w-full px-3.5 py-2 rounded-xl bg-obs-bg border border-obs-border text-xs font-mono text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-accent transition">
 
                 <div id="tags-pills-container" class="flex flex-wrap items-center gap-1.5 min-h-[24px]"></div>
             </div>
+        </section>
+
+        <!-- 2B. Spazio Scrittura Libera (Spazi e Punteggiatura Normali) sopra la Nota in Italiano -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="free-writing-area" class="text-xs font-semibold uppercase tracking-wider text-obs-green flex items-center gap-1.5">
+                    <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+                    Scrittura Libera (Spazi e Punteggiatura)
+                </label>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="appendFreeTextToItalianNote(true)" class="text-[11px] font-medium text-obs-accentLight hover:text-white flex items-center gap-1 transition" title="Inserisci questo testo nella Nota in Italiano e traduci in Inglese e Spagnolo">
+                        <i data-lucide="arrow-down-to-line" class="w-3 h-3"></i> Inserisci e Traduci
+                    </button>
+                    <button type="button" onclick="clearFreeWritingArea()" class="text-[11px] text-obs-subtle hover:text-obs-red flex items-center gap-1 transition" title="Svuota spazio di scrittura libera">
+                        <i data-lucide="eraser" class="w-3 h-3"></i> Svuota
+                    </button>
+                </div>
+            </div>
+
+            <textarea id="free-writing-area" rows="3"
+                spellcheck="true"
+                autocorrect="on"
+                autocapitalize="sentences"
+                placeholder="Scrivi normalmente in italiano usando spazi, virgole, punti, a capo e punteggiatura libera (verrà incluso e tradotto in inglese e spagnolo)..."
+                class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text placeholder-obs-subtle focus:outline-none focus:border-obs-green leading-relaxed resize-y transition"></textarea>
         </section>
 
         <!-- 3. Riquadro Nota in Italiano -->
@@ -287,21 +312,36 @@
             <div class="flex items-center justify-between">
                 <label for="english-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-blue flex items-center gap-1.5">
                     <i data-lucide="languages" class="w-3.5 h-3.5"></i>
-                    Traduzione in Inglese (English Translation)
+                    Traduzione in Inglese
                 </label>
 
                 <div id="translation-status" class="hidden items-center gap-1.5 text-xs font-medium text-obs-accentLight">
                     <div class="w-3.5 h-3.5 border-2 border-obs-accentLight border-t-transparent rounded-full animate-spin"></div>
-                    <span>Traduzione in inglese in corso...</span>
+                    <span>Traduzione in inglese e spagnolo in corso...</span>
                 </div>
             </div>
 
-            <textarea id="english-note-area" rows="5" oninput="syncManualEnglishInput()"
+            <textarea id="english-note-area" rows="4" oninput="syncManualEnglishInput()"
                 placeholder="La traduzione in inglese apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
                 class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text/95 placeholder-obs-subtle focus:outline-none focus:border-obs-blue leading-relaxed resize-y transition"></textarea>
         </section>
 
-        <!-- 5. PULSANTI DI AZIONE: "Scarica .md" (Sinistra), "Aggiorna tutto" (Centro) e "Salva su Drive" (Destra) -->
+        <!-- 4B. Riquadro Traduzione in Spagnolo -->
+        <section class="bg-obs-surface border border-obs-border rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-lg relative">
+            <div class="flex items-center justify-between">
+                <label for="spanish-note-area" class="text-xs font-semibold uppercase tracking-wider text-obs-yellow flex items-center gap-1.5">
+                    <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                    Traduzione in Spagnolo
+                </label>
+                <span class="text-[11px] text-obs-subtle font-mono">ES</span>
+            </div>
+
+            <textarea id="spanish-note-area" rows="4" oninput="syncManualSpanishInput()"
+                placeholder="La traduzione in spagnolo apparirà qui dopo aver premuto 'Aggiorna tutto' o pronunciato 'correggi'..."
+                class="w-full p-3.5 rounded-xl bg-obs-bg border border-obs-border text-sm text-obs-text/95 placeholder-obs-subtle focus:outline-none focus:border-obs-yellow leading-relaxed resize-y transition"></textarea>
+        </section>
+
+        <!-- 5. PULSANTI DI AZIONE: "Scarica .md", "Aggiorna tutto" e "Salva su Drive" -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <button id="btn-download-local" onclick="downloadLocalMarkdown()" class="py-3.5 px-4 rounded-2xl bg-obs-surface hover:bg-obs-elevated border border-obs-border text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition">
                 <i data-lucide="download" class="w-4 h-4 text-obs-green"></i>
@@ -364,6 +404,7 @@
             confirmedItalianText: '',
             tags: [],
             englishText: '',
+            spanishText: '',
             accessToken: null,
             tokenExpiresAt: 0,
             tokenClient: null
@@ -385,6 +426,57 @@
                 hintEl.textContent = `Origine browser corrente: ${window.location.origin}`;
             }
         });
+
+        // ==========================================
+        // SPAZIO SCRITTURA LIBERA (SOPRA NOTA IT)
+        // ==========================================
+        function mergeFreeWritingIntoItalianNote(clearAfterMerge = false) {
+            const freeArea = document.getElementById('free-writing-area');
+            const itArea = document.getElementById('italian-note-area');
+            if (!freeArea || !itArea) return '';
+
+            const freeText = freeArea.value.trim();
+            const existing = itArea.value.trim();
+
+            if (freeText) {
+                const separator = existing ? '\n\n' : '';
+                itArea.value = existing + separator + freeText;
+                state.confirmedItalianText = itArea.value;
+                if (clearAfterMerge) {
+                    freeArea.value = '';
+                }
+            }
+
+            return itArea.value.trim();
+        }
+
+        async function appendFreeTextToItalianNote(shouldTranslateNow = false) {
+            const freeArea = document.getElementById('free-writing-area');
+            if (!freeArea || !freeArea.value.trim()) {
+                showToast('Scrivi prima qualcosa nello spazio di scrittura libera.', 'warning');
+                return;
+            }
+
+            const combined = mergeFreeWritingIntoItalianNote(true);
+            applyLiveVoiceCommandsAndScheduleAI({ forceAI: false });
+            showToast('Testo inserito nella Nota in Italiano!', 'success');
+
+            if (shouldTranslateNow && combined) {
+                await processAndTranslateNote(combined, {
+                    manualEnglishDraft: document.getElementById('english-note-area').value.trim(),
+                    manualSpanishDraft: document.getElementById('spanish-note-area').value.trim(),
+                    forcePolish: true
+                });
+            }
+        }
+
+        function clearFreeWritingArea() {
+            const freeArea = document.getElementById('free-writing-area');
+            if (freeArea) {
+                freeArea.value = '';
+                freeArea.focus();
+            }
+        }
 
         // ==========================================
         // NOTIFICHE TOAST E IMPOSTAZIONI
@@ -672,9 +764,11 @@
                 if (parsed.titleWasSpoken || !document.getElementById('note-title-input').value.trim()) {
                     document.getElementById('note-title-input').value = parsed.title;
                 }
-                if (parsed.tagsWereSpoken) {
-                    setTagsFromArray(parsed.tags, true);
-                }
+                const resolvedTags = buildWorkPrivatePlusTwoTags(
+                    parsed.cleanedItalian || text,
+                    parsed.tagsWereSpoken ? parsed.tags : state.tags
+                );
+                setTagsFromArray(resolvedTags, true);
                 document.getElementById('italian-note-area').value = parsed.cleanedItalian;
                 state.confirmedItalianText = parsed.cleanedItalian;
             }
@@ -721,9 +815,12 @@
             if (parsed.titleWasSpoken || !document.getElementById('note-title-input').value.trim()) {
                 document.getElementById('note-title-input').value = parsed.title;
             }
-            if (parsed.tagsWereSpoken) {
-                setTagsFromArray(parsed.tags, true);
-            }
+
+            const candidateTags = parsed.tagsWereSpoken
+                ? parsed.tags
+                : (state.tags.length > 0 ? state.tags : []);
+            const structuredTags = buildWorkPrivatePlusTwoTags(parsed.cleanedItalian || currentRaw, candidateTags);
+            setTagsFromArray(structuredTags, true);
 
             textarea.value = parsed.cleanedItalian;
             state.confirmedItalianText = parsed.cleanedItalian;
@@ -732,11 +829,13 @@
 
             if (hasCorrectCommand) {
                 state.aiDebounceTimeout = setTimeout(() => {
-                    const latestText = document.getElementById('italian-note-area').value.trim();
+                    const latestText = mergeFreeWritingIntoItalianNote(true);
                     if (!latestText) return;
                     const manualEnglishDraft = document.getElementById('english-note-area').value.trim();
+                    const manualSpanishDraft = document.getElementById('spanish-note-area').value.trim();
                     processAndTranslateNote(latestText, {
                         manualEnglishDraft,
+                        manualSpanishDraft,
                         forcePolish: true
                     });
                 }, 150);
@@ -745,6 +844,10 @@
 
         function syncManualEnglishInput() {
             state.englishText = document.getElementById('english-note-area').value;
+        }
+
+        function syncManualSpanishInput() {
+            state.spanishText = document.getElementById('spanish-note-area').value;
         }
 
         function toggleHistorySection() {
@@ -825,21 +928,137 @@
         }
 
         // ==========================================
-        // GESTIONE TAG (MASSIMO 3 TAG)
+        // GESTIONE TAG: LAVORO / PRIVATO + FINO A 2 TAG EXTRA (MAX 3)
         // ==========================================
+        function normalizeSingleTag(rawTag) {
+            return String(rawTag || '')
+                .trim()
+                .replace(/^#+/, '')
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9àèéìòù_-]/g, '');
+        }
+
+        function inferWorkOrPrivateTag(text, existingTags = []) {
+            const normalizedExisting = (Array.isArray(existingTags) ? existingTags : [])
+                .map(normalizeSingleTag)
+                .filter(Boolean);
+
+            if (normalizedExisting.includes('lavoro')) return 'lavoro';
+            if (normalizedExisting.includes('privato')) return 'privato';
+
+            const hay = String(text || '').toLowerCase();
+
+            const workSignals = [
+                /\blavoro\b/i, /\bufficio\b/i, /\briunione\b/i, /\bcliente\b/i, /\bclienti\b/i,
+                /\bfornitore\b/i, /\bfornitori\b/i, /\bpreventivo\b/i, /\bfattura\b/i, /\bcontratto\b/i,
+                /\bprogetto\b/i, /\bcantiere\b/i, /\bimpianto\b/i, /\bmacchina\b/i, /\bcollaudo\b/i,
+                /\bcollega\b/i, /\bcolleghi\b/i, /\bcapo\b/i, /\bmanager\b/i, /\bscadenza\b/i,
+                /\bemail\b/i, /\bmail\b/i, /\bcall\b/i, /\bmeeting\b/i, /\bofferta\b/i, /\bordine\b/i,
+                /\bsidercamma\b/i, /\bmalta\b/i, /\bsolidworks\b/i, /\btecnico\b/i, /\bproduzione\b/i
+            ];
+
+            const privateSignals = [
+                /\bprivato\b/i, /\bpersonale\b/i, /\bfamiglia\b/i, /\bmoglie\b/i, /\bmarito\b/i,
+                /\bfigli\b/i, /\bfiglio\b/i, /\bfiglia\b/i, /\bcasa\b/i, /\bappartamento\b/i,
+                /\baffitto\b/i, /\bristrutturazione\b/i, /\bvacanza\b/i, /\bviaggio\b/i, /\bweekend\b/i,
+                /\bparco\b/i, /\ballenamento\b/i, /\bcalisthenics\b/i, /\bpalestra\b/i, /\bsalute\b/i,
+                /\bmedico\b/i, /\bspesa\b/i, /\bcena\b/i, /\bpranzo\b/i, /\bcolazione\b/i,
+                /\bamici\b/i, /\bamico\b/i, /\bcompleanno\b/i, /\bauto\b/i, /\bvolvo\b/i
+            ];
+
+            let workScore = 0;
+            let privateScore = 0;
+
+            for (const rx of workSignals) {
+                if (rx.test(hay)) workScore++;
+            }
+            for (const rx of privateSignals) {
+                if (rx.test(hay)) privateScore++;
+            }
+
+            if (workScore > privateScore) return 'lavoro';
+            if (privateScore > workScore) return 'privato';
+            return 'lavoro';
+        }
+
+        function suggestExtraTags(text, primaryDomainTag) {
+            const hay = String(text || '').toLowerCase();
+            const candidates = [];
+
+            const keywordMap = [
+                { tag: 'urgente', rx: /\burgente\b|\bsubito\b|\bpriorita\b|\bpriorità\b|\basap\b|\bentro oggi\b/i },
+                { tag: 'riunione', rx: /\briunione\b|\bmeeting\b|\bcall\b|\bconfronto\b/i },
+                { tag: 'progetto', rx: /\bprogetto\b|\bcantiere\b|\bimpianto\b|\bsviluppo\b|\bpiano\b/i },
+                { tag: 'clienti', rx: /\bcliente\b|\bclienti\b|\bofferta\b|\bpreventivo\b/i },
+                { tag: 'documenti', rx: /\bfattura\b|\bcontratto\b|\bdocumento\b|\brelazione\b|\bmail\b/i },
+                { tag: 'idea', rx: /\bidea\b|\bidee\b|\bspunto\b|\bintuizione\b/i },
+                { tag: 'task', rx: /\bfare\b|\bchiamare\b|\bscrivere\b|\bcontrollare\b|\bverificare\b|\binviare\b/i },
+                { tag: 'famiglia', rx: /\bfamiglia\b|\bmoglie\b|\bfigli\b|\bfiglio\b|\bfiglia\b/i },
+                { tag: 'casa', rx: /\bcasa\b|\bappartamento\b|\baffitto\b|\bristrutturazione\b|\bspesa\b/i },
+                { tag: 'salute', rx: /\bsalute\b|\bmedico\b|\ballenamento\b|\bcalisthenics\b|\bcorso\b|\bripresa\b/i },
+                { tag: 'viaggi', rx: /\bviaggio\b|\bvacanza\b|\btrasferta\b|\btreno\b|\bvolo\b|\bmalta\b/i }
+            ];
+
+            for (const item of keywordMap) {
+                if (item.tag !== primaryDomainTag && item.rx.test(hay)) {
+                    candidates.push(item.tag);
+                    if (candidates.length >= 2) break;
+                }
+            }
+
+            if (candidates.length < 2) {
+                const fallback = primaryDomainTag === 'lavoro' ? ['task', 'note'] : ['personale', 'task'];
+                for (const fb of fallback) {
+                    if (fb !== primaryDomainTag && !candidates.includes(fb)) {
+                        candidates.push(fb);
+                        if (candidates.length >= 2) break;
+                    }
+                }
+            }
+
+            return candidates.slice(0, 2);
+        }
+
+        function buildWorkPrivatePlusTwoTags(text, rawOrExistingTags = [], aiSuggestedTags = []) {
+            const combinedInput = [
+                ...(Array.isArray(rawOrExistingTags) ? rawOrExistingTags : String(rawOrExistingTags || '').split(',')),
+                ...(Array.isArray(aiSuggestedTags) ? aiSuggestedTags : [])
+            ].map(normalizeSingleTag).filter(Boolean);
+
+            const domainTag = inferWorkOrPrivateTag(text, combinedInput);
+            const extras = [];
+            const seen = new Set([domainTag]);
+
+            for (const t of combinedInput) {
+                if (!seen.has(t) && t !== 'lavoro' && t !== 'privato') {
+                    seen.add(t);
+                    extras.push(t);
+                    if (extras.length >= 2) break;
+                }
+            }
+
+            if (extras.length < 2) {
+                const autoExtras = suggestExtraTags(text, domainTag);
+                for (const t of autoExtras) {
+                    if (!seen.has(t)) {
+                        seen.add(t);
+                        extras.push(t);
+                        if (extras.length >= 2) break;
+                    }
+                }
+            }
+
+            return [domainTag, ...extras].slice(0, 3);
+        }
+
         function sanitizeTagList(rawTags) {
             const list = Array.isArray(rawTags) ? rawTags : String(rawTags || '').split(',');
             const seen = new Set();
             const result = [];
 
             for (const item of list) {
-                const clean = String(item || '')
-                    .trim()
-                    .replace(/^#+/, '')
-                    .toLowerCase()
-                    .replace(/\s+/g, '-')
-                    .replace(/[^a-z0-9àèéìòù_-]/g, '');
-
+                const clean = normalizeSingleTag(item);
                 if (clean && !seen.has(clean)) {
                     seen.add(clean);
                     result.push(clean);
@@ -865,7 +1084,7 @@
 
             if (parts.filter(p => p.trim()).length > 3) {
                 document.getElementById('note-tags-input').value = sanitized.join(', ');
-                showToast('Puoi inserire al massimo 3 tag.', 'info');
+                showToast('Puoi inserire al massimo 3 tag (lavoro/privato + 2 tag).', 'info');
             }
             renderTagPills();
         }
@@ -886,20 +1105,27 @@
                 return;
             }
 
-            container.innerHTML = state.tags.map(tag => `
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-obs-accent/15 border border-obs-accent/30 text-obs-accentLight font-mono text-xs">
-                    #${escapeHtml(tag)}
-                    <button type="button" onclick="removeTag('${escapeHtml(tag)}')" class="hover:text-white ml-0.5" title="Rimuovi tag">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
-                </span>
-            `).join('');
+            container.innerHTML = state.tags.map((tag, idx) => {
+                const isDomainTag = idx === 0 && (tag === 'lavoro' || tag === 'privato');
+                const pillStyle = isDomainTag
+                    ? 'bg-obs-green/15 border-obs-green/40 text-obs-green font-semibold'
+                    : 'bg-obs-accent/15 border-obs-accent/30 text-obs-accentLight';
+
+                return `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-mono text-xs ${pillStyle}">
+                        #${escapeHtml(tag)}
+                        <button type="button" onclick="removeTag('${escapeHtml(tag)}')" class="hover:text-white ml-0.5" title="Rimuovi tag">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </span>
+                `;
+            }).join('');
 
             lucide.createIcons({ nodes: [container] });
         }
 
         // ==========================================
-        // TRADUZIONE IN INGLESE E REVISIONE AI
+        // TRADUZIONE IN INGLESE, SPAGNOLO E REVISIONE AI
         // ==========================================
         function getActiveGeminiKey() {
             return (state.config.geminiKey && state.config.geminiKey.trim()) || ENV_GEMINI_KEY || '';
@@ -913,13 +1139,18 @@
         }
 
         async function triggerManualTranslation() {
-            const rawText = document.getElementById('italian-note-area').value.trim();
-            if (!rawText) {
+            const combinedText = mergeFreeWritingIntoItalianNote(true);
+            if (!combinedText) {
                 showToast('Scrivi o detta prima una nota in italiano.', 'warning');
                 return;
             }
             const manualEnglishDraft = document.getElementById('english-note-area').value.trim();
-            await processAndTranslateNote(rawText, { manualEnglishDraft, forcePolish: true });
+            const manualSpanishDraft = document.getElementById('spanish-note-area').value.trim();
+            await processAndTranslateNote(combinedText, {
+                manualEnglishDraft,
+                manualSpanishDraft,
+                forcePolish: true
+            });
         }
 
         async function processAndTranslateNote(rawText, options = {}) {
@@ -931,6 +1162,10 @@
                 ? options.manualEnglishDraft.trim()
                 : document.getElementById('english-note-area').value.trim();
 
+            const manualSpanishDraft = (typeof options.manualSpanishDraft === 'string')
+                ? options.manualSpanishDraft.trim()
+                : document.getElementById('spanish-note-area').value.trim();
+
             try {
                 const parsed = parseVoiceCommandsAndMetadata(rawText);
                 const currentTitleInput = document.getElementById('note-title-input').value.trim();
@@ -940,17 +1175,14 @@
 
                 document.getElementById('note-title-input').value = resolvedTitle;
 
-                if (parsed.tagsWereSpoken) {
-                    setTagsFromArray(parsed.tags, true);
-                }
-
                 const sourceItalian = parsed.cleanedItalian || rawText;
                 const apiKey = getActiveGeminiKey();
 
                 if (apiKey) {
-                    const aiResult = await translateAndPolishWithGemini(sourceItalian, manualEnglishDraft, apiKey);
+                    const aiResult = await translateAndPolishWithGemini(sourceItalian, manualEnglishDraft, manualSpanishDraft, apiKey);
                     const finalItalian = (aiResult.italianText || basicEditorialPolish(sourceItalian)).trim();
                     const finalEnglish = (aiResult.englishText || '').trim();
+                    const finalSpanish = (aiResult.spanishText || '').trim();
 
                     document.getElementById('italian-note-area').value = finalItalian;
                     state.confirmedItalianText = finalItalian;
@@ -958,37 +1190,65 @@
                     if (aiResult.title && (!currentTitleInput || parsed.titleWasSpoken)) {
                         document.getElementById('note-title-input').value = aiResult.title.trim();
                     }
-                    if (!parsed.tagsWereSpoken && Array.isArray(aiResult.tags) && aiResult.tags.length > 0 && state.tags.length === 0) {
-                        setTagsFromArray(aiResult.tags, true);
-                    }
+
+                    const baseTagsForMerge = parsed.tagsWereSpoken ? parsed.tags : state.tags;
+                    const finalTags = buildWorkPrivatePlusTwoTags(finalItalian, baseTagsForMerge, aiResult.tags || []);
+                    setTagsFromArray(finalTags, true);
 
                     state.englishText = finalEnglish;
                     document.getElementById('english-note-area').value = finalEnglish;
+
+                    state.spanishText = finalSpanish;
+                    document.getElementById('spanish-note-area').value = finalSpanish;
                 } else {
                     const polishedItalian = basicEditorialPolish(sourceItalian);
                     document.getElementById('italian-note-area').value = polishedItalian;
                     state.confirmedItalianText = polishedItalian;
 
-                    const englishTranslation = await translateWithFreeMyMemory(polishedItalian);
+                    const baseTagsForMerge = parsed.tagsWereSpoken ? parsed.tags : state.tags;
+                    const finalTags = buildWorkPrivatePlusTwoTags(polishedItalian, baseTagsForMerge, []);
+                    setTagsFromArray(finalTags, true);
+
+                    const [englishTranslation, spanishTranslation] = await Promise.all([
+                        translateWithFreeMyMemory(polishedItalian, 'it|en'),
+                        translateWithFreeMyMemory(polishedItalian, 'it|es')
+                    ]);
+
                     state.englishText = basicEditorialPolish(englishTranslation || manualEnglishDraft);
                     document.getElementById('english-note-area').value = state.englishText;
+
+                    state.spanishText = basicEditorialPolish(spanishTranslation || manualSpanishDraft);
+                    document.getElementById('spanish-note-area').value = state.spanishText;
                 }
 
-                showToast('Nota aggiornata e tradotta in inglese!', 'success');
+                showToast('Nota aggiornata, taggata e tradotta in inglese e spagnolo!', 'success');
             } catch (err) {
                 console.warn('Errore traduzione:', err);
                 const fallbackItalian = basicEditorialPolish(rawText);
                 document.getElementById('italian-note-area').value = fallbackItalian;
                 state.confirmedItalianText = fallbackItalian;
 
+                const fallbackTags = buildWorkPrivatePlusTwoTags(fallbackItalian, state.tags, []);
+                setTagsFromArray(fallbackTags, true);
+
                 try {
-                    const fallbackEn = await translateWithFreeMyMemory(fallbackItalian);
-                    state.englishText = basicEditorialPolish(fallbackEn || manualEnglishDraft);
+                    const [fallbackEn, fallbackEs] = await Promise.all([
+                        translateWithFreeMyMemory(fallbackItalian, 'it|en').catch(() => ''),
+                        translateWithFreeMyMemory(fallbackItalian, 'it|es').catch(() => '')
+                    ]);
+                    state.englishText = basicEditorialPolish(fallbackEn || manualEnglishDraft || fallbackItalian);
                     document.getElementById('english-note-area').value = state.englishText;
+
+                    state.spanishText = basicEditorialPolish(fallbackEs || manualSpanishDraft || fallbackItalian);
+                    document.getElementById('spanish-note-area').value = state.spanishText;
                 } catch (_) {
                     if (!document.getElementById('english-note-area').value.trim()) {
                         state.englishText = basicEditorialPolish(manualEnglishDraft || fallbackItalian);
                         document.getElementById('english-note-area').value = state.englishText;
+                    }
+                    if (!document.getElementById('spanish-note-area').value.trim()) {
+                        state.spanishText = basicEditorialPolish(manualSpanishDraft || fallbackItalian);
+                        document.getElementById('spanish-note-area').value = state.spanishText;
                     }
                 }
                 showToast('Traduzione completata.', 'info');
@@ -998,19 +1258,21 @@
             }
         }
 
-        async function translateAndPolishWithGemini(italianText, englishDraft, apiKey) {
+        async function translateAndPolishWithGemini(italianText, englishDraft, spanishDraft, apiKey) {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const prompt = `Agisci come un esperto editor di dettatura, scrittura e traduzione inglese.
-Riceverai una nota in italiano (e un'eventuale bozza inglese).
+            const prompt = `Agisci come un esperto editor di dettatura, scrittura in italiano e traduzione professionale in inglese e spagnolo.
+Riceverai una nota in italiano (ed eventuali bozze in inglese o spagnolo).
 Devi restituire un oggetto JSON valido con:
 - "title": titolo conciso e chiaro in italiano (senza data).
-- "tags": array di massimo 3 tag brevi in minuscolo (solo se chiaramente pertinenti, altrimenti array vuoto []).
+- "tags": array di massimo 3 tag brevi in minuscolo: il PRIMO tag deve obbligatoriamente essere "lavoro" oppure "privato" in base al contesto della nota, seguito da al massimo altri 2 tag brevi e pertinenti in italiano.
 - "italianText": il testo in italiano riscritto in modo chiaro, fluido, logico e ben punteggiato, preservando fedelmente il significato e le informazioni originali.
-- "englishText": una traduzione inglese naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
+- "englishText": una traduzione in inglese naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
+- "spanishText": una traduzione in spagnolo naturale, chiara, scorrevole e ben punteggiata del testo italiano finale.
 
 Testo italiano:
 """${italianText}"""
-${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
+${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}
+${spanishDraft ? `\nBozza spagnola:\n"""${spanishDraft}"""` : ''}`;
 
             const res = await fetch(url, {
                 method: 'POST',
@@ -1025,9 +1287,10 @@ ${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
                                 title: { type: 'STRING' },
                                 tags: { type: 'ARRAY', items: { type: 'STRING' } },
                                 italianText: { type: 'STRING' },
-                                englishText: { type: 'STRING' }
+                                englishText: { type: 'STRING' },
+                                spanishText: { type: 'STRING' }
                             },
-                            required: ['italianText', 'englishText']
+                            required: ['italianText', 'englishText', 'spanishText']
                         }
                     }
                 })
@@ -1039,10 +1302,10 @@ ${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
             return JSON.parse(rawJson);
         }
 
-        async function translateWithFreeMyMemory(text) {
+        async function translateWithFreeMyMemory(text, langpair = 'it|en') {
             const clean = String(text || '').trim();
             if (!clean) return '';
-            const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=it|en`;
+            const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(langpair)}`;
             const res = await fetch(endpoint);
             if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
             const data = await res.json();
@@ -1070,6 +1333,7 @@ ${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
             return {
                 dateVal,
                 title: safeTitle,
+                baseName: `${dateVal} - ${safeTitle}`,
                 filename: `${dateVal} - ${safeTitle}.md`
             };
         }
@@ -1079,24 +1343,35 @@ ${englishDraft ? `\nBozza inglese:\n"""${englishDraft}"""` : ''}`;
             const timeVal = getCurrentTimeString();
             const italianBody = document.getElementById('italian-note-area').value.trim();
             const englishBody = document.getElementById('english-note-area').value.trim();
-            const tagsLine = state.tags.length > 0 ? `[${state.tags.join(', ')}]` : `[]`;
+            const spanishBody = document.getElementById('spanish-note-area').value.trim();
+            const finalTags = buildWorkPrivatePlusTwoTags(italianBody, state.tags, []);
+            setTagsFromArray(finalTags, true);
+            const tagsLine = finalTags.length > 0 ? `[${finalTags.join(', ')}]` : `[]`;
 
             return `---
-created: ${dateVal} ${timeVal}
-type: inbox-note
-status: to-process
-tags: ${tagsLine}
+creato: ${dateVal} ${timeVal}
+tipo: nota-rapida
+stato: da-elaborare
+tag: ${tagsLine}
 ---
 
 # ${title}
+
+## Nota in Italiano
 
 ${italianBody}
 
 ---
 
-## English Translation
+## Traduzione in Inglese
 
 ${englishBody}
+
+---
+
+## Traduzione in Spagnolo
+
+${spanishBody}
 `;
         }
 
@@ -1113,8 +1388,8 @@ ${englishBody}
         }
 
         async function downloadLocalMarkdown() {
-            const rawText = document.getElementById('italian-note-area').value.trim();
-            if (!rawText) {
+            const combinedText = mergeFreeWritingIntoItalianNote(true);
+            if (!combinedText) {
                 showToast('Scrivi o detta prima una nota.', 'warning');
                 return;
             }
@@ -1125,6 +1400,7 @@ ${englishBody}
 
             await processAndTranslateNote(document.getElementById('italian-note-area').value.trim(), {
                 manualEnglishDraft: document.getElementById('english-note-area').value.trim(),
+                manualSpanishDraft: document.getElementById('spanish-note-area').value.trim(),
                 forcePolish: true
             });
 
@@ -1137,7 +1413,7 @@ ${englishBody}
                 filename,
                 content: mdContent,
                 date: new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                location: 'Locale'
+                location: 'Locale (.md)'
             });
 
             showToast(`Scaricato "${filename}" sul dispositivo!`, 'success');
@@ -1247,8 +1523,8 @@ ${englishBody}
         }
 
         async function saveDirectlyToDrive() {
-            const rawText = document.getElementById('italian-note-area').value.trim();
-            if (!rawText) {
+            const combinedText = mergeFreeWritingIntoItalianNote(true);
+            if (!combinedText) {
                 showToast('Scrivi o detta prima una nota.', 'warning');
                 return;
             }
@@ -1272,6 +1548,7 @@ ${englishBody}
             try {
                 await processAndTranslateNote(document.getElementById('italian-note-area').value.trim(), {
                     manualEnglishDraft: document.getElementById('english-note-area').value.trim(),
+                    manualSpanishDraft: document.getElementById('spanish-note-area').value.trim(),
                     forcePolish: true
                 });
 
@@ -1425,10 +1702,13 @@ ${englishBody}
             state.lastFinalChunk = '';
             state.confirmedItalianText = '';
             state.englishText = '';
+            state.spanishText = '';
             document.getElementById('note-date-input').value = getTodayDateString();
             document.getElementById('note-title-input').value = '';
+            document.getElementById('free-writing-area').value = '';
             document.getElementById('italian-note-area').value = '';
             document.getElementById('english-note-area').value = '';
+            document.getElementById('spanish-note-area').value = '';
             setTagsFromArray([], true);
             showToast('Nuova nota pronta.', 'info');
         }
